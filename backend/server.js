@@ -200,9 +200,13 @@ async function start() {
     .split(",")
     .map((emailAddress) => emailAddress.trim())
     .filter(Boolean).length;
-  console.log(
-    `Email delivery: ${email.provider === "resend" ? `Resend (from ${email.from})` : "console dev mode"}`
-  );
+  const emailLabel =
+    email.provider === "brevo"
+      ? `Brevo (from ${email.from})`
+      : email.provider === "resend"
+        ? `Resend (from ${email.from})`
+        : "console dev mode";
+  console.log(`Email delivery: ${emailLabel}`);
   if (email.warning) console.warn(`[email] ${email.warning}`);
   console.log(`Admin emails configured: ${adminCount}`);
 

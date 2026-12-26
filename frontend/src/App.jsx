@@ -409,7 +409,7 @@ export default function App() {
   }
 
   function whatsappShare() {
-    const countLabel = schemeTotal && schemeTotal !== "..." && schemeTotal !== "?" ? schemeTotal : "136";
+    const countLabel = schemeTotal && schemeTotal !== "..." && schemeTotal !== "?" ? schemeTotal : "132";
     const text = result
       ? buildShareText()
       : `योजना सारथी — Check your eligibility for ${countLabel}+ Indian Government Schemes:\nhttps://yojana-sarthi-t9bc.onrender.com`;

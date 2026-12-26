@@ -305,7 +305,7 @@ export default function ResultsPanel({
           <div className="empty-state empty-rich">
             <div className="hero-stats-strip">
               <div className="hero-stat">
-                <strong>{schemeTotal === "..." ? "136" : schemeTotal}</strong>
+                <strong>{schemeTotal === "..." ? "132" : schemeTotal}</strong>
                 <span>{t(lang, "योजनाएं", "Schemes")}</span>
               </div>
               <div className="hero-stat">
@@ -313,8 +313,8 @@ export default function ResultsPanel({
                 <span>{t(lang, "राज्य / UT", "States & UTs")}</span>
               </div>
               <div className="hero-stat">
-                <strong>4</strong>
-                <span>{t(lang, "रेलवे योजनाएं", "Railways")}</span>
+                <strong>11</strong>
+                <span>{t(lang, "श्रेणियां", "Categories")}</span>
               </div>
             </div>
             <p className="empty-lead">

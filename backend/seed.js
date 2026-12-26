@@ -1725,58 +1725,6 @@ const schemes = [
     official_link: "https://wcd.gujarat.gov.in",
     criteria: { states: ["Gujarat"], genders: ["female"], maxIncome: 200000 },
   },
-  {
-    id: "rail_kvy",
-    name: "Rail Kaushal Vikas Yojana (RKVY)",
-    name_hi: "रेल कौशल विकास योजना",
-    level: "central",
-    state: null,
-    ministry: "Ministry of Railways",
-    category: "Employment & Business",
-    description:
-      "Free 3-week (100-hour) entry-level technical skill training in trades like Electrician, Fitter, Welder, AC Mechanic, and IT basics for youth aged 18–35 (Class 10th pass).",
-    official_link: "https://railkvy.indianrailways.gov.in",
-    criteria: { minAge: 18, maxAge: 35, minEducation: "school" },
-  },
-  {
-    id: "rail_divyang_concession",
-    name: "Indian Railways Divyangjan Travel Concession",
-    name_hi: "भारतीय रेल दिव्यांगजन यात्रा रियायत",
-    level: "central",
-    state: null,
-    ministry: "Ministry of Railways",
-    category: "Disability",
-    description:
-      "Up to 75% rail fare concession in 2S/SL/3AC (and 50% in 1AC/2AC or hearing-speech impairment non-AC classes) plus matching escort discount for eligible Divyangjan categories. Requires Railway Divyangjan Photo ID card.",
-    official_link: "https://divyangjanid.indianrail.gov.in",
-    criteria: { requiresDisability: true },
-  },
-  {
-    id: "rail_student_concession",
-    name: "Indian Railways Student Travel Concession",
-    name_hi: "भारतीय रेल छात्र यात्रा रियायत",
-    level: "central",
-    state: null,
-    ministry: "Ministry of Railways",
-    category: "Education",
-    description:
-      "50% fare concession in 2S/SL and MST/QST for eligible students (up to 75% for SC/ST students) for home–institution travel, study tours, and select competitive exams like UPSC/SSC. General age cap varies; SC/ST age cap up to 27.",
-    official_link: "https://www.indianrailways.gov.in",
-    criteria: { occupations: ["student"], maxAge: 25 },
-  },
-  {
-    id: "rail_patient_concession",
-    name: "Indian Railways Patient Travel Concession",
-    name_hi: "भारतीय रेल रोगी यात्रा रियायत",
-    level: "central",
-    state: null,
-    ministry: "Ministry of Railways",
-    category: "Health",
-    description:
-      "50%–75% rail fare concession (class-dependent) for patients travelling for specialized treatment of Cancer, Thalassemia, Heart, Kidney/dialysis, TB, or Haemophilia with an authorized hospital certificate. Note: General & senior citizen fare concessions remain suspended.",
-    official_link: "https://www.indianrailways.gov.in",
-    criteria: {},
-  },
 ];
 
 // Category-level default documents & apply steps, so every scheme has a useful
@@ -2085,66 +2033,6 @@ const schemeDetails = {
       "Get the connection with free first refill",
     ],
   },
-  rail_kvy: {
-    documents: [
-      "Aadhaar card / Photo ID proof",
-      "Class 10th (Matriculation) marksheet & certificate",
-      "Passport-size photograph & signature",
-      "Bank account details",
-      "Medical fitness certificate (at joining)",
-    ],
-    steps: [
-      "Check active batch notifications at railkvy.indianrailways.gov.in",
-      "Register and apply online selecting your preferred Railway training centre & trade",
-      "Wait for the Class 10th merit list selection email/SMS",
-      "Submit verified documents and medical certificate at the allotted centre",
-      "Complete 3-week (100-hour) free training and receive certificate",
-    ],
-  },
-  rail_divyang_concession: {
-    documents: [
-      "Aadhaar card / Address proof",
-      "UDID / Government Disability Certificate",
-      "Indian Railways prescribed medical concession certificate signed by Govt. Doctor/CMO",
-      "Passport-size photograph",
-    ],
-    steps: [
-      "Apply online at divyangjanid.indianrail.gov.in for a Railway Divyangjan Photo ID card",
-      "Upload disability proof and prescribed medical certificate",
-      "Wait for verification and approval by the Divisional Railway Manager (DRM) office",
-      "Download your Railway Divyangjan ID card and save its ID number in IRCTC Master List",
-      "Book concessional tickets on IRCTC or at PRS counters (with escort if eligible)",
-    ],
-  },
-  rail_student_concession: {
-    documents: [
-      "Valid school/college ID card",
-      "Prescribed Railway Student Concession form/voucher signed by Principal/Registrar",
-      "Age proof / Aadhaar card",
-      "Caste certificate (SC/ST) if claiming higher concession or age relaxation",
-      "Exam admit card (for UPSC/SSC/entrance exam travel)",
-    ],
-    steps: [
-      "Obtain the Railway concession voucher from your school or college administration",
-      "Fill in journey details (origin, destination, class) and get it stamped & signed",
-      "Carry original student ID and voucher to the Railway PRS reservation counter",
-      "Book the concessional ticket and carry original ID & voucher during travel",
-    ],
-  },
-  rail_patient_concession: {
-    documents: [
-      "Prescribed Railway Patient Concession certificate issued by authorized hospital/doctor",
-      "Medical treatment/appointment papers",
-      "Aadhaar card / Photo ID proof",
-      "Escort's ID proof (if escort concession is applicable)",
-    ],
-    steps: [
-      "Get the prescribed Indian Railways concession certificate signed by your treating doctor/hospital",
-      "Present the original certificate and ID proof at the Railway PRS reservation counter",
-      "Book the concessional ticket (and escort ticket where permitted)",
-      "Carry the original medical certificate and ID proof during the journey",
-    ],
-  },
 };
 
 function detailsFor(s) {
@@ -2160,6 +2048,13 @@ async function seed() {
   await pool.query(schemaSql);
 
   console.log(`Inserting/updating ${schemes.length} schemes...`);
+  const removedSchemeIds = [
+    "rail_kvy",
+    "rail_divyang_concession",
+    "rail_student_concession",
+    "rail_patient_concession",
+  ];
+  await pool.query("DELETE FROM schemes WHERE id = ANY($1::text[])", [removedSchemeIds]);
   for (const s of schemes) {
     const { documents, steps } = detailsFor(s);
     await pool.query(
