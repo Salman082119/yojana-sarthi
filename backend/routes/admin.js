@@ -211,4 +211,147 @@ router.get("/schemes", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+// POST /api/admin/schemes - add a new scheme
+router.post("/schemes", requireAuth, requireAdmin, async (req, res) => {
+  const { id, name, name_hi, level, state, ministry, category, description, official_link, criteria, documents, steps } =
+    req.body || {};
+  const cleanId = String(id || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "_");
+  if (!cleanId || !name || !level || !category) {
+    return res.status(400).json({ error: "id, name, level, and category are required." });
+  }
+  if (level !== "central" && level !== "state") {
+    return res.status(400).json({ error: "level must be 'central' or 'state'." });
+  }
+  const safeState = level === "state" ? (state || null) : null;
+  const safeCriteria =
+    criteria && typeof criteria === "object" && !Array.isArray(criteria)
+      ? criteria
+      : safeState
+        ? { states: [safeState] }
+        : {};
+  const safeDocs = Array.isArray(documents)
+    ? documents.map((d) => String(d).trim()).filter(Boolean)
+    : [];
+  const safeSteps = Array.isArray(steps)
+    ? steps.map((st) => String(st).trim()).filter(Boolean)
+    : [];
+  try {
+    const result = await pool.query(
+      `INSERT INTO schemes (id, name, name_hi, level, state, ministry, category, description, official_link, criteria, documents, steps)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+       RETURNING *`,
+      [
+        cleanId,
+        String(name).trim(),
+        name_hi ? String(name_hi).trim() : null,
+        level,
+        safeState,
+        ministry ? String(ministry).trim() : null,
+        String(category).trim(),
+        description ? String(description).trim() : "",
+        official_link ? String(official_link).trim() : "https://www.myscheme.gov.in",
+        JSON.stringify(safeCriteria),
+        safeDocs,
+        JSON.stringify(safeSteps),
+      ]
+    );
+    res.status(201).json({ scheme: result.rows[0] });
+  } catch (err) {
+    if (err.code === "23505") {
+      return res.status(409).json({ error: "A scheme with this ID already exists." });
+    }
+    console.error(err);
+    res.status(500).json({ error: "Could not create scheme." });
+  }
+});
+
+// PUT /api/admin/schemes/:id - update an existing scheme
+router.put("/schemes/:id", requireAuth, requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { name, name_hi, level, state, ministry, category, description, official_link, criteria, documents, steps } =
+    req.body || {};
+  const updates = [];
+  const values = [];
+  let idx = 1;
+  if (name !== undefined) {
+    updates.push(`name = $${idx++}`);
+    values.push(String(name).trim());
+  }
+  if (name_hi !== undefined) {
+    updates.push(`name_hi = $${idx++}`);
+    values.push(name_hi ? String(name_hi).trim() : null);
+  }
+  if (level === "central" || level === "state") {
+    updates.push(`level = $${idx++}`);
+    values.push(level);
+  }
+  if (state !== undefined) {
+    updates.push(`state = $${idx++}`);
+    values.push(state ? String(state).trim() : null);
+  }
+  if (ministry !== undefined) {
+    updates.push(`ministry = $${idx++}`);
+    values.push(ministry ? String(ministry).trim() : null);
+  }
+  if (category !== undefined) {
+    updates.push(`category = $${idx++}`);
+    values.push(String(category).trim());
+  }
+  if (description !== undefined) {
+    updates.push(`description = $${idx++}`);
+    values.push(String(description).trim());
+  }
+  if (official_link !== undefined) {
+    updates.push(`official_link = $${idx++}`);
+    values.push(String(official_link).trim());
+  }
+  if (criteria && typeof criteria === "object" && !Array.isArray(criteria)) {
+    updates.push(`criteria = $${idx++}`);
+    values.push(JSON.stringify(criteria));
+  }
+  if (Array.isArray(documents)) {
+    updates.push(`documents = $${idx++}`);
+    values.push(documents.map((d) => String(d).trim()).filter(Boolean));
+  }
+  if (Array.isArray(steps)) {
+    updates.push(`steps = $${idx++}`);
+    values.push(JSON.stringify(steps.map((st) => String(st).trim()).filter(Boolean)));
+  }
+  if (updates.length === 0) {
+    return res.status(400).json({ error: "Nothing to update." });
+  }
+  try {
+    values.push(id);
+    const result = await pool.query(
+      `UPDATE schemes SET ${updates.join(", ")} WHERE id = $${idx} RETURNING *`,
+      values
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Scheme not found." });
+    }
+    res.json({ scheme: result.rows[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not update scheme." });
+  }
+});
+
+// DELETE /api/admin/schemes/:id - delete a scheme
+router.delete("/schemes/:id", requireAuth, requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await pool.query("DELETE FROM schemes WHERE id = $1 RETURNING id", [id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Scheme not found." });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not delete scheme." });
+  }
+});
+
 module.exports = router;

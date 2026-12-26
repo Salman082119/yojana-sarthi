@@ -6,7 +6,7 @@
 //    pointing at asset filenames that the next deploy deletes, so freshness
 //    wins here and the cache is only a fallback for offline use.
 //  - Everything else: network first, cache fallback, then offline page.
-const CACHE = "yojana-saarthi-v1";
+const CACHE = "yojana-saarthi-v2";
 const SHELL = ["/", "/index.html", "/icon.svg", "/manifest.webmanifest"];
 const SCHEME_URL = "/api/schemes";
 const ASSET_PREFIX = "/assets/";
@@ -80,6 +80,11 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname === SCHEME_URL) {
     event.respondWith(staleWhileRevalidate(event));
+    return;
+  }
+
+  // Never cache private/authenticated API responses (history, applications, admin, auth).
+  if (url.pathname.startsWith("/api/")) {
     return;
   }
 

@@ -1,7 +1,17 @@
 import { formatMissLabel } from "../utils/helpers";
 import { EDU_LABELS } from "../utils/constants";
+import { t } from "../utils/i18n";
 
-export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
+export default function NearMatchCard({
+  scheme,
+  isTracked,
+  onToggleTrack,
+  isDocChecked,
+  onToggleDoc,
+  isCompared,
+  onToggleCompare,
+  lang = "both",
+}) {
   const levelTag =
     scheme.level === "central" ? (
       <span className="tag central">Central</span>
@@ -16,20 +26,37 @@ export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
   const hasScore = typeof scheme.score === "number";
   const score = hasScore ? <span className="match-chip">{scheme.score}%</span> : null;
 
-  const docs = (scheme.documents || []).length ? (
+  const docItems = scheme.documents || [];
+  const checkedCount = docItems.filter((_, i) => (isDocChecked ? isDocChecked(scheme.id, i) : false)).length;
+
+  const docs = docItems.length ? (
     <details className="scheme-dets">
-      <summary>📄 आवश्यक दस्तावेज़ / Required Documents</summary>
-      <ul className="dets-list">
-        {scheme.documents.map((d, i) => (
-          <li key={i}>{d}</li>
-        ))}
+      <summary>
+        📄 {t(lang, "आवश्यक दस्तावेज़", "Required Documents")} ({checkedCount}/{docItems.length})
+      </summary>
+      <ul className="doc-check-list">
+        {docItems.map((d, i) => {
+          const checked = isDocChecked ? isDocChecked(scheme.id, i) : false;
+          return (
+            <li key={i}>
+              <label className={`doc-check-item${checked ? " checked" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => onToggleDoc && onToggleDoc(scheme.id, i)}
+                />
+                <span>{d}</span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
     </details>
   ) : null;
 
   const steps = (scheme.steps || []).length ? (
     <details className="scheme-dets">
-      <summary>➜ आवेदन कैसे करें / How to Apply</summary>
+      <summary>➜ {t(lang, "आवेदन कैसे करें", "How to Apply")}</summary>
       <ol className="dets-list">
         {scheme.steps.map((st, i) => (
           <li key={i}>{st}</li>
@@ -43,6 +70,7 @@ export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
     const tracked = isTracked ? isTracked(scheme.id) : false;
     trackBtn = (
       <button
+        type="button"
         className={`track-btn${tracked ? " tracked" : ""}`}
         data-scheme={scheme.id}
         onClick={() => onToggleTrack(scheme.id)}
@@ -54,16 +82,16 @@ export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
 
   return (
     <div className="scheme-card">
-      <div className={""}>
-        <div>
-          <div className="tags">
-            {levelTag}
-            <span className="tag category">{scheme.category}</span>
-            {score}
-          </div>
-          <h3 className="scheme-name">{scheme.name}</h3>
-          <p className="scheme-name-hi">{scheme.name_hi || ""}</p>
+      <div>
+        <div className="tags">
+          {levelTag}
+          <span className="tag category">{scheme.category}</span>
+          {score}
         </div>
+        <h3 className="scheme-name">{lang === "hi" && scheme.name_hi ? scheme.name_hi : scheme.name}</h3>
+        {lang !== "en" && scheme.name_hi && (
+          <p className="scheme-name-hi">{lang === "hi" ? scheme.name : scheme.name_hi}</p>
+        )}
       </div>
       <div className="miss-list">{chips}</div>
       {hasScore && (
@@ -81,7 +109,18 @@ export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
         <a className="scheme-link" href={scheme.official_link} target="_blank" rel="noopener noreferrer">
           Official Portal ↗
         </a>
-        {trackBtn}
+        <div className="card-btn-group">
+          {onToggleCompare && (
+            <button
+              type="button"
+              className={`cmp-btn${isCompared ? " active" : ""}`}
+              onClick={() => onToggleCompare(scheme)}
+            >
+              {isCompared ? "✓ Comparing" : "⇄ Compare"}
+            </button>
+          )}
+          {trackBtn}
+        </div>
       </div>
     </div>
   );

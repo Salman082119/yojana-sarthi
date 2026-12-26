@@ -1,8 +1,16 @@
-import { useState } from "react";
+import { t } from "../utils/i18n";
 
-export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp = false }) {
-  const [checkedDocs, setCheckedDocs] = useState({});
-
+export default function SchemeCard({
+  scheme,
+  isTracked,
+  onToggleTrack,
+  isDocChecked,
+  onToggleDoc,
+  isCompared,
+  onToggleCompare,
+  lang = "both",
+  showStamp = false,
+}) {
   const levelTag =
     scheme.level === "central" ? (
       <span className="tag central">Central</span>
@@ -13,33 +21,36 @@ export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp
   const score = hasScore ? <span className="match-chip">{scheme.score}% Match</span> : null;
 
   const docItems = scheme.documents || [];
-  const checkedCount = docItems.filter((_, i) => checkedDocs[i]).length;
+  const checkedCount = docItems.filter((_, i) => (isDocChecked ? isDocChecked(scheme.id, i) : false)).length;
 
   const docs = docItems.length ? (
     <details className="scheme-dets">
       <summary>
-        📄 आवश्यक दस्तावेज़ / Required Documents ({checkedCount}/{docItems.length})
+        📄 {t(lang, "आवश्यक दस्तावेज़", "Required Documents")} ({checkedCount}/{docItems.length})
       </summary>
       <ul className="doc-check-list">
-        {docItems.map((d, i) => (
-          <li key={i}>
-            <label className={`doc-check-item${checkedDocs[i] ? " checked" : ""}`}>
-              <input
-                type="checkbox"
-                checked={!!checkedDocs[i]}
-                onChange={() => setCheckedDocs((prev) => ({ ...prev, [i]: !prev[i] }))}
-              />
-              <span>{d}</span>
-            </label>
-          </li>
-        ))}
+        {docItems.map((d, i) => {
+          const checked = isDocChecked ? isDocChecked(scheme.id, i) : false;
+          return (
+            <li key={i}>
+              <label className={`doc-check-item${checked ? " checked" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => onToggleDoc && onToggleDoc(scheme.id, i)}
+                />
+                <span>{d}</span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
     </details>
   ) : null;
 
   const steps = (scheme.steps || []).length ? (
     <details className="scheme-dets">
-      <summary>➜ आवेदन कैसे करें / How to Apply</summary>
+      <summary>➜ {t(lang, "आवेदन कैसे करें", "How to Apply")}</summary>
       <ol className="dets-list">
         {scheme.steps.map((st, i) => (
           <li key={i}>{st}</li>
@@ -72,8 +83,10 @@ export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp
             <span className="tag category">{scheme.category}</span>
             {score}
           </div>
-          <h3 className="scheme-name">{scheme.name}</h3>
-          <p className="scheme-name-hi">{scheme.name_hi || ""}</p>
+          <h3 className="scheme-name">{lang === "hi" && scheme.name_hi ? scheme.name_hi : scheme.name}</h3>
+          {lang !== "en" && scheme.name_hi && (
+            <p className="scheme-name-hi">{lang === "hi" ? scheme.name : scheme.name_hi}</p>
+          )}
         </div>
         {showStamp && (
           <div className="stamp">
@@ -100,7 +113,18 @@ export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp
         <a className="scheme-link" href={scheme.official_link} target="_blank" rel="noopener noreferrer">
           Official Portal ↗
         </a>
-        {trackBtn}
+        <div className="card-btn-group">
+          {onToggleCompare && (
+            <button
+              type="button"
+              className={`cmp-btn${isCompared ? " active" : ""}`}
+              onClick={() => onToggleCompare(scheme)}
+            >
+              {isCompared ? "✓ Comparing" : "⇄ Compare"}
+            </button>
+          )}
+          {trackBtn}
+        </div>
       </div>
     </div>
   );

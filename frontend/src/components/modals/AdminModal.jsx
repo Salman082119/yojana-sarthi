@@ -27,6 +27,17 @@ export default function AdminModal({ isOpen, onClose, token }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
+  const [newScheme, setNewScheme] = useState({
+    id: "",
+    name: "",
+    name_hi: "",
+    level: "central",
+    state: "",
+    category: "Agriculture",
+    ministry: "",
+    description: "",
+    official_link: "https://www.myscheme.gov.in",
+  });
 
   const authHeaders = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
@@ -127,6 +138,56 @@ export default function AdminModal({ isOpen, onClose, token }) {
       setTimeout(() => setMsg(""), 2000);
     } catch (e) {
       setMsg(e.message);
+    }
+  }
+
+  async function addScheme(e) {
+    e.preventDefault();
+    if (!newScheme.id.trim() || !newScheme.name.trim()) {
+      setMsg("Scheme ID and Name are required.");
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/schemes", {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify(newScheme),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Could not add scheme.");
+      setSchemes((prev) => [...prev, d.scheme].sort((a, b) => a.name.localeCompare(b.name)));
+      setNewScheme({
+        id: "",
+        name: "",
+        name_hi: "",
+        level: "central",
+        state: "",
+        category: "Agriculture",
+        ministry: "",
+        description: "",
+        official_link: "https://www.myscheme.gov.in",
+      });
+      setMsg("Scheme added!");
+      setTimeout(() => setMsg(""), 2500);
+    } catch (err) {
+      setMsg(err.message);
+    }
+  }
+
+  async function removeScheme(id) {
+    if (!confirm(`Delete scheme "${id}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/schemes/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Delete failed.");
+      setSchemes((prev) => prev.filter((s) => s.id !== id));
+      setMsg("Scheme deleted.");
+      setTimeout(() => setMsg(""), 2000);
+    } catch (err) {
+      setMsg(err.message);
     }
   }
 
@@ -307,33 +368,107 @@ export default function AdminModal({ isOpen, onClose, token }) {
             )}
 
             {tab === "schemes" && (
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Name</th>
-                      <th>Level</th>
-                      <th>State</th>
-                      <th>Category</th>
-                      <th>Ministry</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {schemes.map((s) => (
-                      <tr key={s.id}>
-                        <td className="mono">{s.id}</td>
-                        <td>{s.name}</td>
-                        <td>{s.level}</td>
-                        <td>{s.state || "-"}</td>
-                        <td>{s.category}</td>
-                        <td>{s.ministry}</td>
+              <>
+                <form className="admin-scheme-form" onSubmit={addScheme}>
+                  <input
+                    className="admin-input"
+                    placeholder="ID (e.g. up_new_scheme)"
+                    value={newScheme.id}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, id: e.target.value }))}
+                  />
+                  <input
+                    className="admin-input"
+                    placeholder="Scheme Name (English)"
+                    value={newScheme.name}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, name: e.target.value }))}
+                  />
+                  <input
+                    className="admin-input"
+                    placeholder="Hindi Name (optional)"
+                    value={newScheme.name_hi}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, name_hi: e.target.value }))}
+                  />
+                  <select
+                    className="admin-input"
+                    value={newScheme.level}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, level: e.target.value }))}
+                  >
+                    <option value="central">central</option>
+                    <option value="state">state</option>
+                  </select>
+                  {newScheme.level === "state" && (
+                    <input
+                      className="admin-input"
+                      placeholder="State name"
+                      value={newScheme.state}
+                      onChange={(e) => setNewScheme((p) => ({ ...p, state: e.target.value }))}
+                    />
+                  )}
+                  <input
+                    className="admin-input"
+                    placeholder="Category"
+                    value={newScheme.category}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, category: e.target.value }))}
+                  />
+                  <input
+                    className="admin-input"
+                    placeholder="Ministry / Dept"
+                    value={newScheme.ministry}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, ministry: e.target.value }))}
+                  />
+                  <input
+                    className="admin-input"
+                    placeholder="Official URL"
+                    value={newScheme.official_link}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, official_link: e.target.value }))}
+                  />
+                  <input
+                    className="admin-input"
+                    style={{ gridColumn: "1 / -1" }}
+                    placeholder="Short description"
+                    value={newScheme.description}
+                    onChange={(e) => setNewScheme((p) => ({ ...p, description: e.target.value }))}
+                  />
+                  <button type="submit" className="btn">
+                    + Add Scheme
+                  </button>
+                </form>
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Level</th>
+                        <th>State</th>
+                        <th>Category</th>
+                        <th>Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {schemes.length === 0 && <div className="empty-state">No schemes.</div>}
-              </div>
+                    </thead>
+                    <tbody>
+                      {schemes.map((s) => (
+                        <tr key={s.id}>
+                          <td className="mono">{s.id}</td>
+                          <td>{s.name}</td>
+                          <td>{s.level}</td>
+                          <td>{s.state || "-"}</td>
+                          <td>{s.category}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="admin-btn danger"
+                              onClick={() => removeScheme(s.id)}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {schemes.length === 0 && <div className="empty-state">No schemes.</div>}
+                </div>
+              </>
             )}
           </div>
         </div>

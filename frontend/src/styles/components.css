@@ -292,6 +292,112 @@
   transition: width 0.35s ease;
 }
 
+/* WhatsApp share, Compare & Admin scheme form */
+.result-actions .wa-btn {
+  border-color: #25d366;
+  color: #46df7e;
+}
+
+.result-actions .wa-btn:hover:not(:disabled) {
+  background: rgba(37, 211, 102, 0.16);
+}
+
+.card-btn-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.cmp-btn {
+  background: transparent;
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  border-radius: 16px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cmp-btn.active {
+  background: var(--saffron);
+  border-color: var(--saffron);
+  color: #fff;
+}
+
+.compare-bar {
+  position: fixed;
+  bottom: 18px;
+  right: 20px;
+  z-index: 90;
+  background: var(--navy);
+  color: var(--cream);
+  border: 1.5px solid var(--saffron);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.compare-bar-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.compare-table-wrap {
+  overflow-x: auto;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  background: #fffdf6;
+}
+
+.compare-table th,
+.compare-table td {
+  border: 1px solid var(--paper-line);
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare-table th {
+  background: #ebe3cf;
+  color: var(--navy);
+}
+
+.compare-rm-btn {
+  margin-top: 6px;
+  background: transparent;
+  border: 1px solid var(--seal-red);
+  color: var(--seal-red);
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.compare-doc-list {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.admin-scheme-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px;
+  background: rgba(26, 43, 76, 0.05);
+  border-radius: 8px;
+}
+
 .scheme-top {
   display: flex;
   justify-content: space-between;

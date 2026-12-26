@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import SchemeCard from "./SchemeCard";
 import NearMatchCard from "./NearMatchCard";
+import { t } from "../utils/i18n";
 import "../styles/components.css";
 
 function SkeletonCards() {
@@ -23,11 +24,17 @@ export default function ResultsPanel({
   schemeTotal,
   isChecking,
   error,
+  lang = "both",
   onShare,
+  onWhatsAppShare,
   onPrint,
   onBrowse,
   isTracked,
   onToggleTrack,
+  isDocChecked,
+  onToggleDoc,
+  isCompared,
+  onToggleCompare,
 }) {
   const [levelFilter, setLevelFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -77,8 +84,13 @@ export default function ResultsPanel({
   return (
     <section id="resultsSection">
       <div className="results-head">
-        <h2>पात्र योजनाएं</h2>
+        <h2>{t(lang, "पात्र योजनाएं", "Eligible Schemes")}</h2>
         <div className="result-actions">
+          {onWhatsAppShare && (
+            <button type="button" className="wa-btn" onClick={onWhatsAppShare} disabled={!result}>
+              WhatsApp
+            </button>
+          )}
           <button type="button" id="shareBtn" onClick={onShare} disabled={!result}>
             Share
           </button>
@@ -165,9 +177,11 @@ export default function ResultsPanel({
           <div className="empty-state">{error}</div>
         ) : !result ? (
           <div className="empty-state">
-            बाईं ओर फॉर्म भरें और &quot;पात्रता जांचें&quot; दबाएं।
-            <br />
-            Fill the form on the left and press &quot;Check Eligibility&quot;.
+            {t(
+              lang,
+              'बाईं ओर फॉर्म भरें और "पात्रता जांचें" दबाएं।',
+              'Fill the form on the left and press "Check Eligibility".'
+            )}
             {onBrowse && (
               <div>
                 <button type="button" className="empty-cta" onClick={onBrowse}>
@@ -180,7 +194,7 @@ export default function ResultsPanel({
           <div className="empty-state">
             {hasFilters
               ? "Is filter mein koi eligible scheme nahi mili. Filters reset karke dekhein."
-              : "आपकी जानकारी के अनुसार कोई योजना मेल नहीं खाई। / No schemes matched your details."}
+              : t(lang, "आपकी जानकारी के अनुसार कोई योजना मेल नहीं खाई।", "No schemes matched your details.")}
           </div>
         ) : (
           <div className="scheme-grid">
@@ -189,8 +203,13 @@ export default function ResultsPanel({
                 key={s.id}
                 scheme={s}
                 showStamp
+                lang={lang}
                 isTracked={isTracked}
                 onToggleTrack={onToggleTrack}
+                isDocChecked={isDocChecked}
+                onToggleDoc={onToggleDoc}
+                isCompared={isCompared ? isCompared(s.id) : false}
+                onToggleCompare={onToggleCompare}
               />
             ))}
           </div>
@@ -206,7 +225,7 @@ export default function ResultsPanel({
             aria-expanded={showNear}
           >
             <div>
-              <strong>करीब पास हुईं / Almost Eligible</strong>
+              <strong>{t(lang, "करीब पास हुईं", "Almost Eligible")}</strong>
               <div style={{ fontSize: "12px", color: "#a79c7d", marginTop: "2px" }}>
                 1–2 conditions short — click to {showNear ? "hide" : "view"}
               </div>
@@ -218,7 +237,17 @@ export default function ResultsPanel({
           {showNear && (
             <div className="scheme-grid" style={{ marginTop: "14px" }}>
               {filteredNear.map((s) => (
-                <NearMatchCard key={s.id} scheme={s} isTracked={isTracked} onToggleTrack={onToggleTrack} />
+                <NearMatchCard
+                  key={s.id}
+                  scheme={s}
+                  lang={lang}
+                  isTracked={isTracked}
+                  onToggleTrack={onToggleTrack}
+                  isDocChecked={isDocChecked}
+                  onToggleDoc={onToggleDoc}
+                  isCompared={isCompared ? isCompared(s.id) : false}
+                  onToggleCompare={onToggleCompare}
+                />
               ))}
             </div>
           )}

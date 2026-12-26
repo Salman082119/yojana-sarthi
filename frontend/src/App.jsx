@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { apiGet, apiPost, apiPatch, apiDelete } from "./utils/api";
 import { useModal } from "./hooks/useModal";
+import { useDocChecklist } from "./hooks/useDocChecklist";
+import { escapeHtml, t } from "./utils/i18n";
 import Header from "./components/Header";
 import EligibilityForm from "./components/EligibilityForm";
 import ResultsPanel from "./components/ResultsPanel";
@@ -11,6 +13,7 @@ import BrowseModal from "./components/modals/BrowseModal";
 import HistoryModal from "./components/modals/HistoryModal";
 import ApplicationsModal from "./components/modals/ApplicationsModal";
 import AdminModal from "./components/modals/AdminModal";
+import CompareModal from "./components/modals/CompareModal";
 
 const EMPTY_FORM = {
   age: "",
@@ -64,7 +67,25 @@ export default function App() {
   const [error, setError] = useState("");
   const [verifyNote, setVerifyNote] = useState("");
   const [toast, setToast] = useState(null);
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem("ys_lang") || "both";
+    } catch {
+      return "both";
+    }
+  });
+  const [compareList, setCompareList] = useState([]);
   const toastTimerRef = useRef(null);
+  const { isDocChecked, toggleDoc } = useDocChecklist();
+
+  const changeLang = useCallback((nextLang) => {
+    setLang(nextLang);
+    try {
+      localStorage.setItem("ys_lang", nextLang);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const showToast = useCallback((text, type = "info") => {
     setToast({ text, type });
@@ -77,12 +98,38 @@ export default function App() {
   const historyModal = useModal();
   const applicationsModal = useModal();
   const adminModal = useModal();
+  const compareModal = useModal();
   const printAreaRef = useRef(null);
   const schemesCacheRef = useRef(null);
 
   const updateField = useCallback((field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   }, []);
+
+  const applyFormPatch = useCallback((patch) => {
+    setFormData((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const toggleCompare = useCallback(
+    (scheme) => {
+      setCompareList((prev) => {
+        if (prev.some((s) => s.id === scheme.id)) {
+          return prev.filter((s) => s.id !== scheme.id);
+        }
+        if (prev.length >= 3) {
+          showToast("Max 3 schemes compare kar sakte hain.", "info");
+          return prev;
+        }
+        return [...prev, scheme];
+      });
+    },
+    [showToast]
+  );
+
+  const isCompared = useCallback(
+    (schemeId) => compareList.some((s) => s.id === schemeId),
+    [compareList]
+  );
 
   // Stable identity: the modals put this in effect dependency lists, so a new
   // function on every render would refetch in a loop.
@@ -144,7 +191,8 @@ export default function App() {
   useEffect(() => {
     function onKeyDown(e) {
       if (e.key !== "Escape") return;
-      if (adminModal.isOpen) adminModal.close();
+      if (compareModal.isOpen) compareModal.close();
+      else if (adminModal.isOpen) adminModal.close();
       else if (applicationsModal.isOpen) applicationsModal.close();
       else if (historyModal.isOpen) historyModal.close();
       else if (browseModal.isOpen) browseModal.close();
@@ -152,7 +200,7 @@ export default function App() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [adminModal, applicationsModal, historyModal, browseModal, authModal]);
+  }, [compareModal, adminModal, applicationsModal, historyModal, browseModal, authModal]);
 
   function handleLogout() {
     logout();
@@ -170,11 +218,12 @@ export default function App() {
     }
   }
 
-  async function runCheck() {
+  async function runCheck(overrideData) {
     setIsChecking(true);
     setError("");
     try {
-      const payload = { ...formData };
+      const source = overrideData || formData;
+      const payload = { ...source };
       Object.keys(payload).forEach((k) => {
         if (payload[k] === "" || payload[k] === null) payload[k] = null;
       });
@@ -242,7 +291,7 @@ export default function App() {
   }
 
   function rerunCheck(inputData) {
-    setFormData({
+    const nextData = {
       age: inputData.age ?? "",
       gender: inputData.gender ?? null,
       state: inputData.state || "All-India / Central Only",
@@ -258,20 +307,33 @@ export default function App() {
       disability: !!inputData.disability,
       widow: !!inputData.widow,
       noPucca: !!inputData.noPucca,
-    });
+    };
+    setFormData(nextData);
     historyModal.close();
     window.scrollTo({ top: 0, behavior: "smooth" });
-    setTimeout(() => runCheck(), 0);
+    runCheck(nextData);
+  }
+
+  function buildShareText() {
+    const lines = ["योजना सारथी — पात्र योजनाएं / Eligible Schemes:"];
+    if (!result || result.count === 0) lines.push("कोई योजना नहीं मिली / No schemes matched.");
+    else {
+      result.matches.forEach((m) => {
+        lines.push(`• ${m.name}${m.official_link ? " — " + m.official_link : ""}`);
+      });
+    }
+    return lines.join("\n");
+  }
+
+  function whatsappShare() {
+    if (!result) return;
+    const text = buildShareText();
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
   function shareResults() {
     if (!result) return;
-    const lines = ["योजना सारथी — पात्र योजनाएं / Eligible Schemes:"];
-    if (result.count === 0) lines.push("कोई योजना नहीं मिली / No schemes matched.");
-    result.matches.forEach((m) => {
-      lines.push(`• ${m.name}${m.official_link ? " — " + m.official_link : ""}`);
-    });
-    const text = lines.join("\n");
+    const text = buildShareText();
     if (navigator.share) {
       navigator.share({ title: "Yojana Saarthi — Eligible Schemes", text }).catch(() => {});
     } else {
@@ -290,16 +352,16 @@ export default function App() {
     if (!result) return;
     const head = `
       <h1>योजना सारथी — Eligible Schemes (पात्र योजनाएं)</h1>
-      <p class="p-sub">Checked on ${new Date().toLocaleDateString("en-IN")} at ${new Date().toLocaleTimeString("en-IN")} — ${result.count} eligible, ${result.nearCount} almost eligible.</p>`;
+      <p class="p-sub">Checked on ${escapeHtml(new Date().toLocaleDateString("en-IN"))} at ${escapeHtml(new Date().toLocaleTimeString("en-IN"))} — ${escapeHtml(result.count)} eligible, ${escapeHtml(result.nearCount)} almost eligible.</p>`;
     const list = result.matches.length
       ? result.matches
           .map(
             (m) => `
             <div class="p-scheme">
-              <h3>${m.name}${m.name_hi ? " (" + m.name_hi + ")" : ""}</h3>
-              <p>${m.description}</p>
-              <p><b>Ministry:</b> ${m.ministry} &nbsp;•&nbsp; <b>Level:</b> ${m.level === "central" ? "Central" : m.state}</p>
-              <p>Official portal: <a href="${m.official_link}">${m.official_link}</a></p>
+              <h3>${escapeHtml(m.name)}${m.name_hi ? " (" + escapeHtml(m.name_hi) + ")" : ""}</h3>
+              <p>${escapeHtml(m.description)}</p>
+              <p><b>Ministry:</b> ${escapeHtml(m.ministry)} &nbsp;•&nbsp; <b>Level:</b> ${m.level === "central" ? "Central" : escapeHtml(m.state)}</p>
+              <p>Official portal: <a href="${escapeHtml(m.official_link)}">${escapeHtml(m.official_link)}</a></p>
             </div>`
           )
           .join("")
@@ -316,6 +378,8 @@ export default function App() {
       <Header
         user={user}
         isAdmin={isAdmin}
+        lang={lang}
+        onLangChange={changeLang}
         onAuth={authModal.open}
         onBrowse={browseModal.open}
         onApplications={applicationsModal.open}
@@ -335,22 +399,28 @@ export default function App() {
       )}
 
       <div className="disclaimer">
-        <b>जानकारी हेतु / For information only:</b> यह टूल एक सामान्य मार्गदर्शक है। आवेदन से पहले आधिकारिक
-        पोर्टल पर पात्रता की पुष्टि करें। This is a guidance tool — always verify on the scheme&apos;s
-        official portal before applying.
+        <b>{t(lang, "जानकारी हेतु", "For information only")}:</b>{" "}
+        {t(
+          lang,
+          "यह टूल एक सामान्य मार्गदर्शक है। आवेदन से पहले आधिकारिक पोर्टल पर पात्रता की पुष्टि करें।",
+          "This is a guidance tool — always verify on the scheme's official portal before applying."
+        )}
       </div>
 
       <main className="page-main">
         <EligibilityForm
           formData={formData}
+          lang={lang}
           onChange={updateField}
+          onApplyPatch={applyFormPatch}
           onReset={() => {
             setFormData(EMPTY_FORM);
             setResult(null);
             setError("");
             showToast("Form reset ho gaya.", "info");
           }}
-          onSubmit={runCheck}
+          onSubmit={() => runCheck()}
+          onToast={showToast}
           isChecking={isChecking}
         />
 
@@ -359,11 +429,17 @@ export default function App() {
           schemeTotal={schemeTotal}
           isChecking={isChecking}
           error={error}
+          lang={lang}
           onShare={shareResults}
+          onWhatsAppShare={whatsappShare}
           onPrint={printResults}
           onBrowse={browseModal.open}
           isTracked={isTracked}
           onToggleTrack={toggleTrack}
+          isDocChecked={isDocChecked}
+          onToggleDoc={toggleDoc}
+          isCompared={isCompared}
+          onToggleCompare={toggleCompare}
           token={token}
         />
       </main>
@@ -371,10 +447,35 @@ export default function App() {
       <Footer />
       <div id="printArea" ref={printAreaRef} />
 
+      {compareList.length > 0 && (
+        <div className="compare-bar">
+          <span>
+            <b>{compareList.length}</b> scheme{compareList.length === 1 ? "" : "s"} selected
+          </span>
+          <div className="compare-bar-actions">
+            <button type="button" className="empty-cta" style={{ marginTop: 0 }} onClick={compareModal.open}>
+              Compare now →
+            </button>
+            <button type="button" className="filter-chip" onClick={() => setCompareList([])}>
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
       {toast && (
         <div className="toast-wrap" role="status" aria-live="polite">
           <div className={`toast ${toast.type}`}>{toast.text}</div>
         </div>
+      )}
+
+      {compareModal.isOpen && (
+        <CompareModal
+          isOpen={compareModal.isOpen}
+          onClose={compareModal.close}
+          schemes={compareList}
+          onRemove={(id) => setCompareList((prev) => prev.filter((s) => s.id !== id))}
+        />
       )}
 
       {authModal.isOpen && (
