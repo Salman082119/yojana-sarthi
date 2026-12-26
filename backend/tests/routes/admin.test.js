@@ -74,3 +74,109 @@ describe("GET /api/admin/stats", () => {
     expect(res.status).toBe(500);
   });
 });
+
+describe("Admin scheme CRUD", () => {
+  const adminToken = () => `Bearer ${signToken(1)}`;
+  const allowAdmin = () => mockQuery.mockResolvedValueOnce({ rows: [{ role: "admin" }] });
+
+  it("POST /api/admin/schemes rejects missing required fields", async () => {
+    allowAdmin();
+    const res = await request(makeApp())
+      .post("/api/admin/schemes")
+      .set("Authorization", adminToken())
+      .send({ name: "Incomplete" });
+    expect(res.status).toBe(400);
+  });
+
+  it("POST /api/admin/schemes rejects invalid level", async () => {
+    allowAdmin();
+    const res = await request(makeApp())
+      .post("/api/admin/schemes")
+      .set("Authorization", adminToken())
+      .send({ id: "test_s", name: "Test Scheme", level: "district", category: "Health" });
+    expect(res.status).toBe(400);
+  });
+
+  it("POST /api/admin/schemes creates a scheme with sanitized id", async () => {
+    allowAdmin();
+    const created = { id: "my_scheme_1", name: "My Scheme", level: "state", state: "Assam", category: "Health" };
+    mockQuery.mockResolvedValueOnce({ rows: [created] });
+    const res = await request(makeApp())
+      .post("/api/admin/schemes")
+      .set("Authorization", adminToken())
+      .send({
+        id: "My Scheme 1",
+        name: "My Scheme",
+        level: "state",
+        state: "Assam",
+        category: "Health",
+        official_link: "https://assam.gov.in",
+        documents: ["Aadhaar card"],
+        steps: ["Apply online"],
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.scheme).toEqual(created);
+    expect(mockQuery.mock.calls[1][1][0]).toBe("my_scheme_1");
+  });
+
+  it("POST /api/admin/schemes returns 409 on duplicate id", async () => {
+    allowAdmin();
+    const dupErr = new Error("duplicate");
+    dupErr.code = "23505";
+    mockQuery.mockRejectedValueOnce(dupErr);
+    const res = await request(makeApp())
+      .post("/api/admin/schemes")
+      .set("Authorization", adminToken())
+      .send({ id: "pmkisan", name: "PM-KISAN", level: "central", category: "Agriculture" });
+    expect(res.status).toBe(409);
+  });
+
+  it("PUT /api/admin/schemes/:id rejects empty update", async () => {
+    allowAdmin();
+    const res = await request(makeApp())
+      .put("/api/admin/schemes/pmkisan")
+      .set("Authorization", adminToken())
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
+  it("PUT /api/admin/schemes/:id returns 404 when scheme missing", async () => {
+    allowAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await request(makeApp())
+      .put("/api/admin/schemes/missing")
+      .set("Authorization", adminToken())
+      .send({ name: "Updated" });
+    expect(res.status).toBe(404);
+  });
+
+  it("PUT /api/admin/schemes/:id updates an existing scheme", async () => {
+    allowAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "pmkisan", name: "PM-KISAN Updated" }] });
+    const res = await request(makeApp())
+      .put("/api/admin/schemes/pmkisan")
+      .set("Authorization", adminToken())
+      .send({ name: "PM-KISAN Updated" });
+    expect(res.status).toBe(200);
+    expect(res.body.scheme.name).toBe("PM-KISAN Updated");
+  });
+
+  it("DELETE /api/admin/schemes/:id returns 404 when scheme missing", async () => {
+    allowAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await request(makeApp())
+      .delete("/api/admin/schemes/missing")
+      .set("Authorization", adminToken());
+    expect(res.status).toBe(404);
+  });
+
+  it("DELETE /api/admin/schemes/:id deletes an existing scheme", async () => {
+    allowAdmin();
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "pmkisan" }] });
+    const res = await request(makeApp())
+      .delete("/api/admin/schemes/pmkisan")
+      .set("Authorization", adminToken());
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+  });
+});

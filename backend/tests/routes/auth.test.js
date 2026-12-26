@@ -254,3 +254,68 @@ describe("POST /api/auth/resend-verification", () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("POST /api/auth/forgot-sms", () => {
+  it("rejects invalid mobile number", async () => {
+    const res = await request(makeApp()).post("/api/auth/forgot-sms").send({ phone: "12345" });
+    expect(res.status).toBe(400);
+  });
+
+  it("returns ok for unknown phone without revealing account", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await request(makeApp()).post("/api/auth/forgot-sms").send({ phone: "9876543210" });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates sms_reset token for registered phone", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ id: 7 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 15 }] });
+    const res = await request(makeApp()).post("/api/auth/forgot-sms").send({ phone: "+91 98765 43210" });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery.mock.calls[1][0]).toContain("'sms_reset'");
+  });
+});
+
+describe("POST /api/auth/reset-sms", () => {
+  it("rejects invalid phone or OTP format", async () => {
+    const res = await request(makeApp())
+      .post("/api/auth/reset-sms")
+      .send({ phone: "9876543210", otp: "12ab", password: "newpassword1" });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects short password", async () => {
+    const res = await request(makeApp())
+      .post("/api/auth/reset-sms")
+      .send({ phone: "9876543210", otp: "123456", password: "short" });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects invalid or expired OTP", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await request(makeApp())
+      .post("/api/auth/reset-sms")
+      .send({ phone: "9876543210", otp: "654321", password: "newpassword1" });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("Invalid or expired OTP");
+  });
+
+  it("resets password and marks OTP token used", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ id: 21, user_id: 7 }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
+    const res = await request(makeApp())
+      .post("/api/auth/reset-sms")
+      .send({ phone: "9876543210", otp: "123456", password: "newpassword1" });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    expect(mockQuery.mock.calls[1][0]).toContain("UPDATE users SET password_hash");
+    expect(mockQuery.mock.calls[2][0]).toContain("UPDATE tokens SET used_at = NOW()");
+  });
+});

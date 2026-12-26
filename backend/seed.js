@@ -1175,7 +1175,7 @@ const schemes = [
     ministry: "Government of Assam (Education Dept)",
     category: "Education",
     description: "Monthly financial stipend for girl students pursuing Higher Secondary, UG, and PG studies in Assam.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://directorateofhighereducation.assam.gov.in",
     criteria: { states: ["Assam"], genders: ["female"], occupations: ["student"], minEducation: "school" },
   },
   // --- Uttarakhand ---
@@ -1225,7 +1225,7 @@ const schemes = [
     ministry: "Government of Himachal Pradesh",
     category: "Women & Household",
     description: "Monthly assistance of ₹1,500 for eligible women residents aged 18–59 in Himachal Pradesh.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://esomsa.hp.gov.in",
     criteria: { states: ["Himachal Pradesh"], genders: ["female"], minAge: 18, maxAge: 59 },
   },
   // --- Goa ---
@@ -1275,7 +1275,7 @@ const schemes = [
     ministry: "Social Welfare Department, J&K",
     category: "Women & Household",
     description: "Long-term financial deposit scheme for newborn girl children in low-income J&K families.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://jansugam.jk.gov.in",
     criteria: { states: ["Jammu & Kashmir"], genders: ["female"], maxIncome: 75000 },
   },
   // --- Ladakh ---
@@ -1327,7 +1327,7 @@ const schemes = [
     ministry: "Government of Manipur (Health Dept)",
     category: "Health",
     description: "Cashless medical treatment cover up to ₹5 lakh per year for eligible low-income families in Manipur.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://shamanipur.mn.gov.in",
     criteria: { states: ["Manipur"], bplOrCategories: ["sc", "st", "obc", "ews"] },
   },
   // --- Nagaland ---
@@ -1366,7 +1366,7 @@ const schemes = [
     ministry: "Government of Mizoram (Health Dept)",
     category: "Health",
     description: "Cashless hospitalisation coverage for BPL and registered resident families in Mizoram.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://mshcs.mizoram.gov.in",
     criteria: { states: ["Mizoram"] },
   },
   // --- Sikkim ---
@@ -1505,7 +1505,7 @@ const schemes = [
     ministry: "Government of Andhra Pradesh",
     category: "Education",
     description: "Annual financial assistance to mothers of school-going children from economically weaker families in AP.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://bm-sgsw.ap.gov.in",
     criteria: { states: ["Andhra Pradesh"], genders: ["female"], requiresBPL: true },
   },
   {
@@ -1602,7 +1602,7 @@ const schemes = [
     ministry: "Agriculture Department, Maharashtra",
     category: "Agriculture",
     description: "Additional ₹6,000 per year income support for PM-KISAN eligible farmers in Maharashtra.",
-    official_link: "https://www.myscheme.gov.in",
+    official_link: "https://nsmny.mahait.org",
     criteria: { states: ["Maharashtra"], occupations: ["farmer"], requiresLandOwner: true },
   },
   {
