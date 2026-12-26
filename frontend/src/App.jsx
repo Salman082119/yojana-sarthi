@@ -77,9 +77,9 @@ export default function App() {
   });
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem("ys_theme") || "dark";
+      return localStorage.getItem("ys_theme") || "light";
     } catch {
-      return "dark";
+      return "light";
     }
   });
   const [compareList, setCompareList] = useState([]);

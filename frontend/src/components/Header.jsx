@@ -67,7 +67,7 @@ export default function Header({
               aria-label="Toggle theme"
               title="Switch Light / Dark theme"
             >
-              {theme === "light" ? "🌙 Dark" : "☀️ Light"}
+              {theme === "light" ? "Dark mode" : "Light mode"}
             </button>
           )}
           {onLangChange && (
@@ -110,14 +110,14 @@ export default function Header({
                       {user.email && <small>{user.email}</small>}
                     </div>
                     <button type="button" role="menuitem" onClick={() => runMenuAction(onApplications)}>
-                      📋 {t(lang, "मेरे आवेदन", "My Applications")}
+                      {t(lang, "मेरे आवेदन", "My Applications")}
                     </button>
                     <button type="button" role="menuitem" onClick={() => runMenuAction(onHistory)}>
-                      🕘 {t(lang, "मेरा इतिहास", "My History")}
+                      {t(lang, "मेरा इतिहास", "My History")}
                     </button>
                     {isAdmin && (
                       <button type="button" role="menuitem" onClick={() => runMenuAction(onAdmin)}>
-                        🛡️ {t(lang, "एडमिन", "Admin")}
+                        {t(lang, "एडमिन", "Admin")}
                       </button>
                     )}
                     <button
@@ -126,7 +126,7 @@ export default function Header({
                       className="logout-item"
                       onClick={() => runMenuAction(onLogout)}
                     >
-                      ↪ {t(lang, "लॉगआउट", "Logout")}
+                      {t(lang, "लॉगआउट", "Logout")}
                     </button>
                   </div>
                 )}

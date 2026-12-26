@@ -38,9 +38,9 @@ export default function NearMatchCard({
     <details className="scheme-dets">
       <summary className="doc-summary-row">
         <span>
-          📄 {t(lang, "आवश्यक दस्तावेज़", "Required Documents")} ({checkedCount}/{docItems.length})
+          {t(lang, "आवश्यक दस्तावेज़", "Required Documents")} ({checkedCount}/{docItems.length})
         </span>
-        {allDocsReady && <span className="doc-ready-badge">✓ {t(lang, "आवेदन हेतु तैयार", "Ready to Apply")}</span>}
+        {allDocsReady && <span className="doc-ready-badge">{t(lang, "आवेदन हेतु तैयार", "Ready to Apply")}</span>}
       </summary>
       <div className="doc-progress-track" aria-hidden="true">
         <div className={`doc-progress-fill${allDocsReady ? " complete" : ""}`} style={{ width: `${docPct}%` }} />
@@ -67,7 +67,7 @@ export default function NearMatchCard({
 
   const steps = (scheme.steps || []).length ? (
     <details className="scheme-dets">
-      <summary>➜ {t(lang, "आवेदन कैसे करें", "How to Apply")}</summary>
+      <summary>{t(lang, "आवेदन कैसे करें", "How to Apply")}</summary>
       <ol className="dets-list">
         {scheme.steps.map((st, i) => (
           <li key={i}>{st}</li>
@@ -130,7 +130,7 @@ export default function NearMatchCard({
               aria-label={`Copy ${scheme.name}`}
               onClick={() => onCopyScheme(scheme)}
             >
-              📋 {t(lang, "कॉपी", "Copy")}
+              {t(lang, "कॉपी", "Copy")}
             </button>
           )}
           {onWhatsAppScheme && (

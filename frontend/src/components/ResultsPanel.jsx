@@ -7,7 +7,6 @@ import "../styles/components.css";
 const QUICK_PROFILES = [
   {
     key: "student",
-    icon: "🎓",
     hi: "छात्र (SC, UP)",
     en: "Student (SC, UP)",
     data: {
@@ -24,7 +23,6 @@ const QUICK_PROFILES = [
   },
   {
     key: "farmer",
-    icon: "🌾",
     hi: "किसान (Bihar)",
     en: "Farmer (Bihar)",
     data: {
@@ -42,7 +40,6 @@ const QUICK_PROFILES = [
   },
   {
     key: "senior",
-    icon: "👵",
     hi: "वरिष्ठ नागरिक (65+)",
     en: "Senior Citizen (65+)",
     data: {
@@ -327,7 +324,7 @@ export default function ResultsPanel({
             {onQuickProfile && (
               <div className="quick-profiles">
                 <div className="quick-profiles-lbl">
-                  ⚡ {t(lang, "एक क्लिक में डेमो प्रोफ़ाइल देखें:", "Try a quick profile:")}
+                  {t(lang, "एक क्लिक में डेमो प्रोफ़ाइल देखें:", "Try a sample profile")}
                 </div>
                 <div className="quick-profile-chips">
                   {QUICK_PROFILES.map((p) => (
@@ -337,7 +334,7 @@ export default function ResultsPanel({
                       className="quick-profile-btn"
                       onClick={() => onQuickProfile(p.data)}
                     >
-                      {p.icon} {t(lang, p.hi, p.en)}
+                      {t(lang, p.hi, p.en)}
                     </button>
                   ))}
                 </div>
