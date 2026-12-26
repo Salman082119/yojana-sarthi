@@ -87,7 +87,7 @@ export default function ResultsPanel({
         <h2>{t(lang, "पात्र योजनाएं", "Eligible Schemes")}</h2>
         <div className="result-actions">
           {onWhatsAppShare && (
-            <button type="button" className="wa-btn" onClick={onWhatsAppShare} disabled={!result}>
+            <button type="button" className="wa-btn" onClick={onWhatsAppShare}>
               WhatsApp
             </button>
           )}

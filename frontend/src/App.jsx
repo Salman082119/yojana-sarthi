@@ -326,8 +326,9 @@ export default function App() {
   }
 
   function whatsappShare() {
-    if (!result) return;
-    const text = buildShareText();
+    const text = result
+      ? buildShareText()
+      : "योजना सारथी — Check your eligibility for 118+ Indian Government Schemes:\nhttps://yojana-sarthi-t9bc.onrender.com";
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
