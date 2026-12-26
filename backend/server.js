@@ -5,6 +5,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 
 const authRoutes = require("./routes/auth");
 const schemesRoutes = require("./routes/schemes");
@@ -31,7 +32,7 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:"],
@@ -74,6 +75,28 @@ app.use(
   })
 );
 app.use(express.json({ limit: "10kb" }));
+
+// Lightweight zero-dependency gzip compression for JSON API responses > 1 KB.
+app.use("/api", (req, res, next) => {
+  const accept = String(req.headers["accept-encoding"] || "");
+  if (!accept.includes("gzip")) return next();
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    const payload = Buffer.from(JSON.stringify(body));
+    if (payload.length < 1024 || res.headersSent) return origJson(body);
+    try {
+      const gz = zlib.gzipSync(payload);
+      res.set("Content-Type", "application/json; charset=utf-8");
+      res.set("Content-Encoding", "gzip");
+      res.set("Vary", "Accept-Encoding");
+      res.set("Content-Length", String(gz.length));
+      return res.end(gz);
+    } catch {
+      return origJson(body);
+    }
+  };
+  next();
+});
 
 // Coarse API-wide ceiling; the auth and check routes add tighter limits.
 const apiLimiter = makeLimiter({

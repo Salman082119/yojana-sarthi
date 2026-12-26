@@ -4,11 +4,17 @@
 const express = require("express");
 const pool = require("../db");
 const { requireAuth } = require("../middleware/auth");
+const { makeLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
+const prefsLimiter = makeLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  message: "Too many preference updates. Please slow down.",
+});
 
 // GET /api/preferences
-router.get("/", requireAuth, async (req, res) => {
+router.get("/", prefsLimiter, requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
       "SELECT doc_checklist, family_profiles, updated_at FROM user_preferences WHERE user_id = $1",
@@ -25,7 +31,7 @@ router.get("/", requireAuth, async (req, res) => {
 });
 
 // PUT /api/preferences
-router.put("/", requireAuth, async (req, res) => {
+router.put("/", prefsLimiter, requireAuth, async (req, res) => {
   const { doc_checklist, family_profiles } = req.body || {};
   const hasDocs = doc_checklist && typeof doc_checklist === "object" && !Array.isArray(doc_checklist);
   const hasProfiles = Array.isArray(family_profiles);

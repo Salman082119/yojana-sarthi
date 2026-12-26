@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yojana-sarthi-t9bc.onrender.com/sitemap.xml
