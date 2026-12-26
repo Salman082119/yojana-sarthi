@@ -190,7 +190,7 @@ export default function ResultsPanel({
             {t(lang, "शेयर", "Share")}
           </button>
           <button type="button" id="printBtn" onClick={onPrint} disabled={!result}>
-            {t(lang, "प्रिंट / PDF", "Print / PDF")}
+            {t(lang, "प्रिंट", "Print")} / PDF
           </button>
           {result && (
             <span className="results-count mono" id="resultsCount">

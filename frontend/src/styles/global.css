@@ -60,8 +60,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html[data-theme="light"],
 [data-theme="light"] body {
   color: #0f172a;
+  background-color: #f8fafc;
   background:
     radial-gradient(ellipse 80% 45% at 90% -10%, rgba(249, 115, 22, 0.11), transparent 55%),
     radial-gradient(ellipse 65% 40% at 10% 5%, rgba(16, 185, 129, 0.08), transparent 50%),
@@ -77,6 +79,10 @@ h3 {
 
 .mono {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html[data-theme="light"] {
+  background-color: #f8fafc;
 }
 
 /* Custom sleek scrollbars */
