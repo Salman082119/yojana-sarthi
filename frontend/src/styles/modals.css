@@ -15,15 +15,16 @@
 }
 
 .modal {
-  background: #f4eee0;
-  border: 1px solid var(--paper-line);
-  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
   padding: 28px;
-  width: 360px;
+  width: 390px;
   max-width: 92vw;
   position: relative;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  animation: popModal 0.18s ease-out forwards;
+  box-shadow: 0 28px 70px rgba(2, 6, 23, 0.45);
+  animation: popModal 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 @keyframes fadeBackdrop {
@@ -53,23 +54,34 @@
 
 .modal input {
   width: 100%;
-  padding: 9px 10px;
+  padding: 10px 12px;
   margin-bottom: 12px;
-  border: 1px solid #a89f83;
-  border-radius: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
   font-size: 14px;
-  background: #fff;
+  background: #f8fafc;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modal input:focus,
+.modal select:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+  background: #ffffff;
 }
 
 .modal select {
   width: 100%;
-  padding: 9px 10px;
+  padding: 10px 12px;
   margin-bottom: 12px;
-  border: 1px solid #a89f83;
-  border-radius: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
   font-size: 14px;
-  background: #fff;
-  color: var(--ink);
+  background: #f8fafc;
+  color: #0f172a;
+  outline: none;
 }
 
 .modal .msg {
@@ -85,13 +97,20 @@
 
 .modal button.primary {
   width: 100%;
-  padding: 11px;
-  background: var(--seal-red);
+  padding: 11.5px;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #e11d48 100%);
   color: #fff;
   border: none;
-  border-radius: 3px;
-  font-weight: 600;
+  border-radius: 10px;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.3);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.modal button.primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
 }
 
 .modal .switch {
