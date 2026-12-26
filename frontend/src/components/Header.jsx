@@ -44,18 +44,18 @@ export default function Header({
             </button>
           )}
           {onLangChange && (
-            <div className="lang-switch" role="group" aria-label="Language">
+            <select
+              className="lang-select"
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => onLangChange(e.target.value)}
+            >
               {LANG_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={lang === opt.value ? "active" : ""}
-                  onClick={() => onLangChange(opt.value)}
-                >
+                <option key={opt.value} value={opt.value}>
                   {opt.label}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           )}
           <button type="button" className="nav-btn" onClick={onBrowse}>
             {t(lang, "सभी योजनाएं", "All Schemes")}

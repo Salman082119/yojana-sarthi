@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
+  phone TEXT,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user',   -- 'user' or 'admin'
   email_verified BOOLEAN NOT NULL DEFAULT FALSE,
@@ -58,16 +59,27 @@ CREATE TABLE IF NOT EXISTS tokens (
   used_at TIMESTAMP
 );
 
+-- Per-user synced preferences (document checklist + saved family profiles)
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  doc_checklist JSONB NOT NULL DEFAULT '{}'::jsonb,
+  family_profiles JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
 -- Idempotent migrations for databases that already existed before these
 -- columns/tables were added (CREATE TABLE IF NOT EXISTS does NOT add columns
 -- to an existing table, so ALTER ... IF NOT EXISTS is needed).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
 ALTER TABLE schemes ADD COLUMN IF NOT EXISTS documents TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE schemes ADD COLUMN IF NOT EXISTS steps JSONB NOT NULL DEFAULT '[]';
 
 -- Query-path indexes. `applications(user_id, scheme_id)` is already covered by
 -- the UNIQUE constraint, so it needs no separate index.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_unique
+  ON users (phone) WHERE phone IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_eligibility_checks_user_created
   ON eligibility_checks (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_schemes_order

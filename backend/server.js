@@ -11,6 +11,7 @@ const schemesRoutes = require("./routes/schemes");
 const checkRoutes = require("./routes/check");
 const applicationsRoutes = require("./routes/applications");
 const adminRoutes = require("./routes/admin");
+const preferencesRoutes = require("./routes/preferences");
 const healthRoutes = require("./routes/health");
 const seed = require("./seed");
 const pool = require("./db");
@@ -87,6 +88,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/schemes", schemesRoutes);
 app.use("/api/check", checkRoutes);
 app.use("/api/applications", applicationsRoutes);
+app.use("/api/preferences", preferencesRoutes);
 app.use("/api/admin", adminRoutes);
 
 // Any /api path that didn't match a route above is a real 404. Answer with

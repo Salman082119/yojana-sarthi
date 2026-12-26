@@ -77,6 +77,8 @@ function parseSmartQuery(text) {
 export default function EligibilityForm({
   formData,
   lang = "both",
+  profiles: externalProfiles,
+  onSaveProfiles,
   onChange,
   onApplyPatch,
   onReset,
@@ -85,7 +87,8 @@ export default function EligibilityForm({
   isChecking,
 }) {
   const showLandSize = formData.landOwner || formData.occupation === "farmer";
-  const [profiles, setProfiles] = useState(loadProfiles);
+  const [localProfiles, setLocalProfiles] = useState(loadProfiles);
+  const profiles = externalProfiles || localProfiles;
   const [profileName, setProfileName] = useState("");
   const [smartText, setSmartText] = useState("");
 
@@ -114,7 +117,8 @@ export default function EligibilityForm({
       return;
     }
     const next = [...profiles.filter((p) => p.name.toLowerCase() !== label.toLowerCase()), { name: label, data: { ...formData } }];
-    setProfiles(next);
+    if (onSaveProfiles) onSaveProfiles(next);
+    else setLocalProfiles(next);
     setProfileName("");
     try {
       localStorage.setItem(PROFILES_KEY, JSON.stringify(next));
@@ -126,7 +130,8 @@ export default function EligibilityForm({
 
   function removeProfile(name) {
     const next = profiles.filter((p) => p.name !== name);
-    setProfiles(next);
+    if (onSaveProfiles) onSaveProfiles(next);
+    else setLocalProfiles(next);
     try {
       localStorage.setItem(PROFILES_KEY, JSON.stringify(next));
     } catch {

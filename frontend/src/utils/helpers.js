@@ -69,3 +69,14 @@ export function escapeHtml(text) {
   div.textContent = String(text);
   return div.innerHTML;
 }
+
+export function extractBenefitBadge(description) {
+  if (!description) return null;
+  const text = String(description);
+  const m = text.match(
+    /₹\s?[\d,]+(?:\.\d+)?\s?(?:–|-|to)?\s?(?:₹\s?[\d,]+(?:\.\d+)?)?\s?(?:lakh\+?|crore|per year|per month|annual(?:ly)?|monthly|\/yr|\/mo)?/i
+  );
+  if (!m) return null;
+  const badge = m[0].replace(/\s+/g, " ").trim();
+  return badge.length > 26 ? badge.slice(0, 26).trim() : badge;
+}

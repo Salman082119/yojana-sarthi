@@ -1,4 +1,5 @@
 import { t } from "../utils/i18n";
+import { extractBenefitBadge } from "../utils/helpers";
 
 export default function SchemeCard({
   scheme,
@@ -19,6 +20,7 @@ export default function SchemeCard({
     );
   const hasScore = typeof scheme.score === "number";
   const score = hasScore ? <span className="match-chip">{scheme.score}% Match</span> : null;
+  const benefit = extractBenefitBadge(scheme.description);
 
   const docItems = scheme.documents || [];
   const checkedCount = docItems.filter((_, i) => (isDocChecked ? isDocChecked(scheme.id, i) : false)).length;
@@ -81,6 +83,7 @@ export default function SchemeCard({
           <div className="tags">
             {levelTag}
             <span className="tag category">{scheme.category}</span>
+            {benefit && <span className="benefit-badge">{benefit}</span>}
             {score}
           </div>
           <h3 className="scheme-name">{lang === "hi" && scheme.name_hi ? scheme.name_hi : scheme.name}</h3>

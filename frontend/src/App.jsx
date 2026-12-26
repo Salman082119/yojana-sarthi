@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./hooks/useAuth";
-import { apiGet, apiPost, apiPatch, apiDelete } from "./utils/api";
+import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from "./utils/api";
 import { useModal } from "./hooks/useModal";
 import { useDocChecklist } from "./hooks/useDocChecklist";
 import { escapeHtml, t } from "./utils/i18n";
@@ -82,8 +82,32 @@ export default function App() {
     }
   });
   const [compareList, setCompareList] = useState([]);
+  const [familyProfiles, setFamilyProfiles] = useState(() => {
+    try {
+      const raw = localStorage.getItem("ys_family_profiles");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const toastTimerRef = useRef(null);
-  const { isDocChecked, toggleDoc } = useDocChecklist();
+  const prefsHydratedRef = useRef(false);
+  const { checkedMap, isDocChecked, toggleDoc, replaceChecklist } = useDocChecklist();
+
+  const handleSaveProfiles = useCallback(
+    (next) => {
+      setFamilyProfiles(next);
+      try {
+        localStorage.setItem("ys_family_profiles", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      if (token) {
+        apiPut("/api/preferences", { family_profiles: next }).catch(() => {});
+      }
+    },
+    [token]
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -190,17 +214,47 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      prefsHydratedRef.current = false;
+      return;
+    }
     let cancelled = false;
     apiGet("/api/applications")
       .then((data) => {
         if (!cancelled) setAppsCache(data.applications || []);
       })
       .catch(() => {});
+    apiGet("/api/preferences")
+      .then((prefs) => {
+        if (cancelled) return;
+        if (prefs.doc_checklist && Object.keys(prefs.doc_checklist).length > 0) {
+          replaceChecklist(prefs.doc_checklist);
+        }
+        if (Array.isArray(prefs.family_profiles) && prefs.family_profiles.length > 0) {
+          setFamilyProfiles(prefs.family_profiles);
+          try {
+            localStorage.setItem("ys_family_profiles", JSON.stringify(prefs.family_profiles));
+          } catch {
+            // ignore
+          }
+        }
+        prefsHydratedRef.current = true;
+      })
+      .catch(() => {
+        prefsHydratedRef.current = true;
+      });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, replaceChecklist]);
+
+  useEffect(() => {
+    if (!token || !prefsHydratedRef.current) return;
+    const timer = setTimeout(() => {
+      apiPut("/api/preferences", { doc_checklist: checkedMap }).catch(() => {});
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [token, checkedMap]);
 
   useEffect(() => {
     return () => {
@@ -434,6 +488,8 @@ export default function App() {
         <EligibilityForm
           formData={formData}
           lang={lang}
+          profiles={familyProfiles}
+          onSaveProfiles={handleSaveProfiles}
           onChange={updateField}
           onApplyPatch={applyFormPatch}
           onReset={() => {

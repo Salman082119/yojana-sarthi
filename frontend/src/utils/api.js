@@ -53,6 +53,15 @@ export async function apiPost(url, body) {
   return handleResponse(res);
 }
 
+export async function apiPut(url, body) {
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: getAuthHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+  return handleResponse(res);
+}
+
 export async function apiPatch(url, body) {
   const res = await fetch(url, {
     method: "PATCH",

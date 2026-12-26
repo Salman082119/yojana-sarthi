@@ -7,6 +7,7 @@ const pool = require("../db");
 const { requireAuth } = require("../middleware/auth");
 const { makeLimiter } = require("../middleware/rateLimit");
 const { sendPasswordReset, sendVerifyEmail } = require("../mailer");
+const { normalizePhone, sendResetOtp } = require("../sms");
 
 const router = express.Router();
 
@@ -47,7 +48,11 @@ async function createToken(userId, purpose, hoursTillExpiry = 24) {
 
 // POST /api/auth/register
 router.post("/register", authLimiter, async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, phone } = req.body;
+  const cleanPhone = phone ? normalizePhone(phone) : null;
+  if (phone && !cleanPhone) {
+    return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
+  }
 
   if (!name || !email || !password) {
     return res.status(400).json({ error: "Name, email and password are all required." });
@@ -73,8 +78,12 @@ router.post("/register", authLimiter, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const result = await pool.query(
-      "INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role, email_verified",
-      [name, email.toLowerCase(), passwordHash, adminIfConfigured(email)]
+      cleanPhone
+        ? "INSERT INTO users (name, email, password_hash, role, phone) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, email, role, email_verified, phone"
+        : "INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role, email_verified",
+      cleanPhone
+        ? [name, email.toLowerCase(), passwordHash, adminIfConfigured(email), cleanPhone]
+        : [name, email.toLowerCase(), passwordHash, adminIfConfigured(email)]
     );
 
     const user = result.rows[0];
@@ -253,6 +262,66 @@ router.post("/resend-verification", authLimiter, requireAuth, async (req, res) =
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Could not send the verification email." });
+  }
+});
+
+// POST /api/auth/forgot-sms - send a 6-digit OTP to a registered phone number
+router.post("/forgot-sms", authLimiter, async (req, res) => {
+  const cleanPhone = normalizePhone(req.body.phone);
+  if (!cleanPhone) {
+    return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
+  }
+  try {
+    const result = await pool.query("SELECT id FROM users WHERE phone = $1", [cleanPhone]);
+    if (result.rows.length === 0) {
+      return res.json({ ok: true });
+    }
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const hash = crypto.createHash("sha256").update(`${cleanPhone}:${otp}`).digest("hex");
+    await pool.query(
+      "INSERT INTO tokens (user_id, purpose, token_hash, expires_at) VALUES ($1, 'sms_reset', $2, NOW() + INTERVAL '10 minutes')",
+      [result.rows[0].id, hash]
+    );
+    await sendResetOtp(cleanPhone, otp);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not send reset OTP." });
+  }
+});
+
+// POST /api/auth/reset-sms - reset password using phone + 6-digit OTP
+router.post("/reset-sms", authLimiter, async (req, res) => {
+  const cleanPhone = normalizePhone(req.body.phone);
+  const otp = String(req.body.otp || "").trim();
+  const password = req.body.password;
+  if (!cleanPhone || !/^\d{6}$/.test(otp)) {
+    return res.status(400).json({ error: "Valid mobile number and 6-digit OTP are required." });
+  }
+  if (!password || typeof password !== "string" || password.length < 8 || password.length > 128) {
+    return res.status(400).json({ error: "Password must be 8-128 characters." });
+  }
+  try {
+    const hash = crypto.createHash("sha256").update(`${cleanPhone}:${otp}`).digest("hex");
+    const result = await pool.query(
+      `SELECT * FROM tokens
+       WHERE purpose = 'sms_reset' AND token_hash = $1
+         AND used_at IS NULL AND expires_at > NOW()`,
+      [hash]
+    );
+    if (result.rows.length === 0) {
+      return res.status(400).json({ error: "Invalid or expired OTP." });
+    }
+    const passwordHash = await bcrypt.hash(password, 10);
+    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [
+      passwordHash,
+      result.rows[0].user_id,
+    ]);
+    await pool.query("UPDATE tokens SET used_at = NOW() WHERE id = $1", [result.rows[0].id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not reset password." });
   }
 });
 

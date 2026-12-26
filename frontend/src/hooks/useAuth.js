@@ -33,8 +33,9 @@ export function useAuth() {
     return data;
   }
 
-  async function register(name, email, password) {
-    const data = await apiPost("/api/auth/register", { name, email, password });
+  async function register(name, email, password, phone) {
+    const payload = phone ? { name, email, password, phone } : { name, email, password };
+    const data = await apiPost("/api/auth/register", payload);
     setToken(data.token);
     setUser(data.user);
     setTokenState(data.token);

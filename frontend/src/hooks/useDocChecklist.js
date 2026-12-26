@@ -30,10 +30,20 @@ export function useDocChecklist() {
     });
   }, []);
 
+  const replaceChecklist = useCallback((nextMap) => {
+    const safe = nextMap && typeof nextMap === "object" && !Array.isArray(nextMap) ? nextMap : {};
+    setCheckedMap(safe);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
   const isDocChecked = useCallback(
     (schemeId, docIndex) => Boolean(checkedMap[schemeId]?.[docIndex]),
     [checkedMap]
   );
 
-  return { isDocChecked, toggleDoc };
+  return { checkedMap, isDocChecked, toggleDoc, replaceChecklist };
 }

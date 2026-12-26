@@ -453,6 +453,32 @@
   color: var(--saffron);
 }
 
+.benefit-badge {
+  background: #1a2b4c;
+  color: #f7e4b5;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.sort-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 22, 41, 0.85);
+  color: var(--cream);
+  font-size: 12.5px;
+  outline: none;
+}
+
+[data-theme="light"] .sort-select {
+  background: #fff;
+  border-color: #c9bfa0;
+  color: var(--ink);
+}
+
 .scheme-desc {
   font-size: 14px;
   line-height: 1.55;

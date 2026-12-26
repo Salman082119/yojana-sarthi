@@ -215,28 +215,45 @@ header {
   background: rgba(196, 106, 33, 0.18);
 }
 
-.lang-switch {
-  display: inline-flex;
+.lang-select {
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(239, 231, 212, 0.25);
+  border: 1px solid rgba(239, 231, 212, 0.3);
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
   border-radius: 999px;
-  padding: 2px;
+  cursor: pointer;
+  outline: none;
 }
 
-.lang-switch button {
-  background: transparent;
-  border: none;
-  color: #dcd3b8;
-  font-size: 11.5px;
+.lang-select option {
+  background: var(--navy);
+  color: var(--cream);
+}
+
+.forgot-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.forgot-tabs button {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #c3b89c;
+  background: #fffdf6;
+  color: var(--navy);
+  border-radius: 6px;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
   cursor: pointer;
 }
 
-.lang-switch button.active {
-  background: var(--saffron);
-  color: #fff;
+.forgot-tabs button.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--cream);
 }
 
 /* ---------- Email verification banner ---------- */

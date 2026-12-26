@@ -1,4 +1,4 @@
-import { formatMissLabel } from "../utils/helpers";
+import { extractBenefitBadge, formatMissLabel } from "../utils/helpers";
 import { EDU_LABELS } from "../utils/constants";
 import { t } from "../utils/i18n";
 
@@ -25,6 +25,7 @@ export default function NearMatchCard({
   ));
   const hasScore = typeof scheme.score === "number";
   const score = hasScore ? <span className="match-chip">{scheme.score}%</span> : null;
+  const benefit = extractBenefitBadge(scheme.description);
 
   const docItems = scheme.documents || [];
   const checkedCount = docItems.filter((_, i) => (isDocChecked ? isDocChecked(scheme.id, i) : false)).length;
@@ -86,6 +87,7 @@ export default function NearMatchCard({
         <div className="tags">
           {levelTag}
           <span className="tag category">{scheme.category}</span>
+          {benefit && <span className="benefit-badge">{benefit}</span>}
           {score}
         </div>
         <h3 className="scheme-name">{lang === "hi" && scheme.name_hi ? scheme.name_hi : scheme.name}</h3>

@@ -39,6 +39,7 @@ export default function ResultsPanel({
   const [levelFilter, setLevelFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState("match");
   const [showNear, setShowNear] = useState(true);
 
   const rawMatches = useMemo(() => (result?.matches ? result.matches : []), [result]);
@@ -69,8 +70,20 @@ export default function ResultsPanel({
     });
   };
 
-  const filteredMatches = filterList(rawMatches);
-  const filteredNear = filterList(rawNear);
+  const sortList = (list) => {
+    const copy = [...list];
+    if (sortBy === "az") return copy.sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === "central") {
+      return copy.sort((a, b) => (a.level === "central" ? -1 : 1) - (b.level === "central" ? -1 : 1) || a.name.localeCompare(b.name));
+    }
+    if (sortBy === "state") {
+      return copy.sort((a, b) => (a.level === "state" ? -1 : 1) - (b.level === "state" ? -1 : 1) || a.name.localeCompare(b.name));
+    }
+    return copy;
+  };
+
+  const filteredMatches = sortList(filterList(rawMatches));
+  const filteredNear = sortList(filterList(rawNear));
   const centralCount = rawMatches.filter((s) => s.level === "central").length;
   const stateCount = rawMatches.filter((s) => s.level === "state").length;
   const hasFilters = levelFilter !== "all" || categoryFilter !== "all" || query.trim() !== "";
@@ -138,6 +151,17 @@ export default function ResultsPanel({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
+              <select
+                className="sort-select"
+                aria-label="Sort schemes"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="match">Sort: Best Match</option>
+                <option value="az">Sort: A–Z</option>
+                <option value="central">Sort: Central First</option>
+                <option value="state">Sort: State First</option>
+              </select>
               {hasFilters && (
                 <button type="button" className="filter-chip" onClick={resetFilters}>
                   ↺ Reset filters

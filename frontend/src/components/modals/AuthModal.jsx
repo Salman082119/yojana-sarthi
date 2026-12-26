@@ -21,10 +21,16 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
   const [mode, setMode] = useState(route.mode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState({ text: "", success: false });
   const [forgotView, setForgotView] = useState(route.forgotView);
+  const [forgotChannel, setForgotChannel] = useState("email");
   const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotPhone, setForgotPhone] = useState("");
+  const [smsOtp, setSmsOtp] = useState("");
+  const [smsNewPass, setSmsNewPass] = useState("");
+  const [smsOtpSent, setSmsOtpSent] = useState(false);
   const [forgotMessage, setForgotMessage] = useState("");
 
   // Confirming an emailed link is a side effect on the outside world, so it
@@ -72,11 +78,17 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
   function resetViews() {
     setMode("login");
     setForgotView(false);
+    setForgotChannel("email");
     setMessage({ text: "", success: false });
     setForgotMessage("");
     setForgotEmail("");
+    setForgotPhone("");
+    setSmsOtp("");
+    setSmsNewPass("");
+    setSmsOtpSent(false);
     setName("");
     setEmail("");
+    setPhone("");
     setPassword("");
   }
 
@@ -105,11 +117,53 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
         return;
       }
       try {
-        await onRegister(name, email, password);
+        if (phone.trim()) {
+          await onRegister(name, email, password, phone.trim());
+        } else {
+          await onRegister(name, email, password);
+        }
         handleClose();
       } catch (err) {
         setMessage({ text: err.message, success: false });
       }
+    }
+  }
+
+  async function handleForgotSms(e) {
+    e.preventDefault();
+    if (!smsOtpSent) {
+      if (!forgotPhone.trim()) {
+        setForgotMessage("Mobile number daalein / Enter your mobile number.");
+        return;
+      }
+      setForgotMessage("OTP bheja ja raha hai…");
+      try {
+        await apiPost("/api/auth/forgot-sms", { phone: forgotPhone.trim() });
+        setSmsOtpSent(true);
+        setForgotMessage("Agar number registered hai to 6-digit OTP bhej diya gaya hai.");
+      } catch (err) {
+        setForgotMessage(err.message);
+      }
+      return;
+    }
+    if (!/^\d{6}$/.test(smsOtp.trim()) || smsNewPass.length < 8) {
+      setForgotMessage("6-digit OTP aur min 8-char password daalein.");
+      return;
+    }
+    try {
+      await apiPost("/api/auth/reset-sms", {
+        phone: forgotPhone.trim(),
+        otp: smsOtp.trim(),
+        password: smsNewPass,
+      });
+      setMessage({ text: "Password update ho gaya — ab login karein.", success: true });
+      setForgotView(false);
+      setSmsOtpSent(false);
+      setSmsOtp("");
+      setSmsNewPass("");
+      setForgotMessage("");
+    } catch (err) {
+      setForgotMessage(err.message);
     }
   }
 
@@ -210,19 +264,73 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
         ) : forgotView ? (
           <>
             <h3>Forgot Password</h3>
-            <form onSubmit={handleForgot}>
-              <input
-                type="email"
-                placeholder="Email"
-                autoComplete="email"
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-              />
-              <div className="msg">{forgotMessage}</div>
-              <button className="primary" type="submit">
-                Send reset link
+            <div className="forgot-tabs">
+              <button
+                type="button"
+                className={forgotChannel === "email" ? "active" : ""}
+                onClick={() => {
+                  setForgotChannel("email");
+                  setForgotMessage("");
+                }}
+              >
+                Email Link
               </button>
-            </form>
+              <button
+                type="button"
+                className={forgotChannel === "sms" ? "active" : ""}
+                onClick={() => {
+                  setForgotChannel("sms");
+                  setForgotMessage("");
+                }}
+              >
+                Phone OTP
+              </button>
+            </div>
+            {forgotChannel === "email" ? (
+              <form onSubmit={handleForgot}>
+                <input
+                  type="email"
+                  placeholder="Email"
+                  autoComplete="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                />
+                <div className="msg">{forgotMessage}</div>
+                <button className="primary" type="submit">
+                  Send reset link
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleForgotSms}>
+                <input
+                  type="tel"
+                  placeholder="Mobile number (10 digits)"
+                  value={forgotPhone}
+                  onChange={(e) => setForgotPhone(e.target.value)}
+                  disabled={smsOtpSent}
+                />
+                {smsOtpSent && (
+                  <>
+                    <input
+                      type="text"
+                      placeholder="6-digit OTP"
+                      value={smsOtp}
+                      onChange={(e) => setSmsOtp(e.target.value)}
+                    />
+                    <input
+                      type="password"
+                      placeholder="New password (min 8 chars)"
+                      value={smsNewPass}
+                      onChange={(e) => setSmsNewPass(e.target.value)}
+                    />
+                  </>
+                )}
+                <div className="msg">{forgotMessage}</div>
+                <button className="primary" type="submit">
+                  {smsOtpSent ? "Verify OTP & Reset" : "Send OTP"}
+                </button>
+              </form>
+            )}
             <div
               className="switch"
               onClick={() => {
@@ -240,12 +348,20 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
             <h3>{mode === "login" ? "Login" : "Register"}</h3>
             <form onSubmit={handleSubmit}>
               {mode === "register" && (
-                <input
-                  type="text"
-                  placeholder="Name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
+                <>
+                  <input
+                    type="text"
+                    placeholder="Name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Mobile (optional, for SMS OTP reset)"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </>
               )}
               <input
                 type="email"
