@@ -13,6 +13,7 @@
     "dev": "npm --prefix backend start",
     "dev:client": "npm --prefix frontend run dev",
     "seed": "npm --prefix backend run seed",
+    "test-email": "node backend/scripts/send-test-email.js",
     "test": "npm --prefix backend test && npm --prefix frontend test",
     "test:backend": "npm --prefix backend test",
     "test:frontend": "npm --prefix frontend test",

@@ -138,7 +138,7 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      setMessage({ text: data.error || "Reset nahi hua.", success: false });
+      setMessage({ text: data.error || "Reset failed.", success: false });
       return;
     }
     setMessage({
@@ -160,11 +160,16 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
   }
 
   return (
-    <div className={`modal-backdrop${isOpen ? " open" : ""}`}>
-      <div className="modal">
-        <span className="close" onClick={handleClose}>
+    <div
+      className={`modal-backdrop${isOpen ? " open" : ""}`}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Account">
+        <button type="button" className="close" aria-label="Close" onClick={handleClose}>
           &times;
-        </span>
+        </button>
 
         {mode === "reset" ? (
           <>
@@ -180,6 +185,10 @@ export default function AuthModal({ isOpen, onClose, onLogin, onRegister }) {
             <button
               className="primary"
               onClick={() => {
+                if (!password || password.length < 8) {
+                  setMessage({ text: "Password must be at least 8 characters.", success: false });
+                  return;
+                }
                 const h = window.location.hash || "";
                 const params = new URLSearchParams(h.slice("#reset?".length));
                 handleReset(params.get("token"));

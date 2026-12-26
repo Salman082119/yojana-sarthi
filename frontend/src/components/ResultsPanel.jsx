@@ -1,33 +1,93 @@
+import { useMemo, useState } from "react";
 import SchemeCard from "./SchemeCard";
 import NearMatchCard from "./NearMatchCard";
 import "../styles/components.css";
 
+function SkeletonCards() {
+  return (
+    <div className="scheme-grid" aria-label="Loading results">
+      {[1, 2, 3].map((n) => (
+        <div className="skeleton-card" key={n}>
+          <div className="skeleton-line short" />
+          <div className="skeleton-line title" />
+          <div className="skeleton-line" />
+          <div className="skeleton-line short" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function ResultsPanel({
   result,
   schemeTotal,
+  isChecking,
   error,
   onShare,
   onPrint,
+  onBrowse,
   isTracked,
   onToggleTrack,
 }) {
-  const hasMatches = result && result.matches && result.matches.length > 0;
-  const hasNear = result && result.nearMatches && result.nearMatches.length > 0;
+  const [levelFilter, setLevelFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [showNear, setShowNear] = useState(true);
+
+  const rawMatches = useMemo(() => (result?.matches ? result.matches : []), [result]);
+  const rawNear = useMemo(() => (result?.nearMatches ? result.nearMatches : []), [result]);
+
+  const categories = useMemo(() => {
+    const all = [...rawMatches, ...rawNear].map((s) => s.category).filter(Boolean);
+    return [...new Set(all)].sort();
+  }, [rawMatches, rawNear]);
+
+  const filterList = (list) => {
+    const q = query.trim().toLowerCase();
+    return list.filter((s) => {
+      if (levelFilter !== "all" && s.level !== levelFilter) return false;
+      if (categoryFilter !== "all" && s.category !== categoryFilter) return false;
+      if (
+        q &&
+        !(
+          s.name.toLowerCase().includes(q) ||
+          (s.name_hi || "").toLowerCase().includes(q) ||
+          (s.description || "").toLowerCase().includes(q) ||
+          (s.ministry || "").toLowerCase().includes(q)
+        )
+      ) {
+        return false;
+      }
+      return true;
+    });
+  };
+
+  const filteredMatches = filterList(rawMatches);
+  const filteredNear = filterList(rawNear);
+  const centralCount = rawMatches.filter((s) => s.level === "central").length;
+  const stateCount = rawMatches.filter((s) => s.level === "state").length;
+  const hasFilters = levelFilter !== "all" || categoryFilter !== "all" || query.trim() !== "";
+
+  function resetFilters() {
+    setLevelFilter("all");
+    setCategoryFilter("all");
+    setQuery("");
+  }
 
   return (
-    <section>
+    <section id="resultsSection">
       <div className="results-head">
         <h2>पात्र योजनाएं</h2>
         <div className="result-actions">
-          <button id="shareBtn" onClick={onShare} disabled={!result}>
+          <button type="button" id="shareBtn" onClick={onShare} disabled={!result}>
             Share
           </button>
-          <button id="printBtn" onClick={onPrint} disabled={!result}>
+          <button type="button" id="printBtn" onClick={onPrint} disabled={!result}>
             Print / PDF
           </button>
           {result && (
             <span className="results-count mono" id="resultsCount">
-              {result.count} MATCH{result.count === 1 ? "" : "ES"}
+              {filteredMatches.length} MATCH{filteredMatches.length === 1 ? "" : "ES"}
             </span>
           )}
         </div>
@@ -36,24 +96,95 @@ export default function ResultsPanel({
         Live results from the database — <span id="schemeTotal">{schemeTotal}</span> schemes loaded.
       </p>
 
+      {result && !isChecking && (
+        <>
+          <div className="kpi-strip">
+            <div className="kpi-card green">
+              <div className="kpi-num">{rawMatches.length}</div>
+              <div className="kpi-lbl">Eligible</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-num">{rawNear.length}</div>
+              <div className="kpi-lbl">Almost Eligible</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-num">{centralCount}</div>
+              <div className="kpi-lbl">Central</div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-num">{stateCount}</div>
+              <div className="kpi-lbl">State</div>
+            </div>
+          </div>
+
+          <div className="filter-bar">
+            <div className="filter-search-row">
+              <input
+                type="text"
+                className="filter-search"
+                placeholder="Filter matched schemes…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {hasFilters && (
+                <button type="button" className="filter-chip" onClick={resetFilters}>
+                  ↺ Reset filters
+                </button>
+              )}
+            </div>
+            <div className="filter-chips">
+              {["all", "central", "state"].map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  className={`filter-chip${levelFilter === lvl ? " active" : ""}`}
+                  onClick={() => setLevelFilter(lvl)}
+                >
+                  {lvl === "all" ? "All Levels" : lvl === "central" ? "Central" : "State"}
+                </button>
+              ))}
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`filter-chip${categoryFilter === cat ? " active" : ""}`}
+                  onClick={() => setCategoryFilter(categoryFilter === cat ? "all" : cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
       <div id="resultsArea">
-        {error ? (
+        {isChecking ? (
+          <SkeletonCards />
+        ) : error ? (
           <div className="empty-state">{error}</div>
         ) : !result ? (
           <div className="empty-state">
             बाईं ओर फॉर्म भरें और &quot;पात्रता जांचें&quot; दबाएं।
             <br />
-            Fill the form and press &quot;Check Eligibility&quot;.
+            Fill the form on the left and press &quot;Check Eligibility&quot;.
+            {onBrowse && (
+              <div>
+                <button type="button" className="empty-cta" onClick={onBrowse}>
+                  Browse all {schemeTotal === "..." ? "" : `${schemeTotal} `}schemes →
+                </button>
+              </div>
+            )}
           </div>
-        ) : !hasMatches ? (
+        ) : filteredMatches.length === 0 ? (
           <div className="empty-state">
-            आपकी जानकारी के अनुसार कोई योजना मेल नहीं खाई।
-            <br />
-            No schemes matched your details.
+            {hasFilters
+              ? "Is filter mein koi eligible scheme nahi mili. Filters reset karke dekhein."
+              : "आपकी जानकारी के अनुसार कोई योजना मेल नहीं खाई। / No schemes matched your details."}
           </div>
         ) : (
           <div className="scheme-grid">
-            {result.matches.map((s) => (
+            {filteredMatches.map((s) => (
               <SchemeCard
                 key={s.id}
                 scheme={s}
@@ -66,24 +197,31 @@ export default function ResultsPanel({
         )}
       </div>
 
-      {hasNear && (
+      {!isChecking && filteredNear.length > 0 && (
         <div id="nearArea" className="near-area">
-          <div className="near-head">
-            <h3>करीब पास हुईं / Almost Eligible</h3>
+          <button
+            type="button"
+            className="near-toggle-btn"
+            onClick={() => setShowNear((v) => !v)}
+            aria-expanded={showNear}
+          >
+            <div>
+              <strong>करीब पास हुईं / Almost Eligible</strong>
+              <div style={{ fontSize: "12px", color: "#a79c7d", marginTop: "2px" }}>
+                1–2 conditions short — click to {showNear ? "hide" : "view"}
+              </div>
+            </div>
             <span className="near-count mono">
-              {result.nearCount} NEAR{result.nearCount === 1 ? "" : "S"}
+              {filteredNear.length} {showNear ? "▲" : "▼"}
             </span>
-          </div>
-          <p className="near-sub">
-            Sirf ek-do shart aapme poori nahi — agar wo pooree kar lein, ye yojanaen milein.
-            <br />
-            You were just one or two conditions short of these schemes.
-          </p>
-          <div className="scheme-grid">
-            {result.nearMatches.map((s) => (
-              <NearMatchCard key={s.id} scheme={s} isTracked={isTracked} onToggleTrack={onToggleTrack} />
-            ))}
-          </div>
+          </button>
+          {showNear && (
+            <div className="scheme-grid" style={{ marginTop: "14px" }}>
+              {filteredNear.map((s) => (
+                <NearMatchCard key={s.id} scheme={s} isTracked={isTracked} onToggleTrack={onToggleTrack} />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -19,9 +19,11 @@ services:
       # Public URL used in password-reset / email-verification links.
       - key: APP_URL
         value: https://yojana-sarthi-t9bc.onrender.com
-      # Set this to a verified Resend sender/domain in production.
+      # Set this in the Render dashboard to a sender on a verified Resend
+      # domain, e.g. "Yojana Saarthi <no-reply@yourdomain.com>". sync: false
+      # means a blueprint sync will not overwrite the dashboard value.
       - key: MAIL_FROM
-        value: Yojana Saarthi <onboarding@resend.dev>
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET

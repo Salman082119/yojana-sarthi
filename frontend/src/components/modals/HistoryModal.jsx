@@ -43,11 +43,16 @@ export default function HistoryModal({ isOpen, onClose, token, onRerun, loadSche
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop open">
-      <div className="modal large">
-        <span className="close" onClick={onClose}>
+    <div
+      className="modal-backdrop open"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal large" role="dialog" aria-modal="true" aria-label="Check History">
+        <button type="button" className="close" aria-label="Close" onClick={onClose}>
           &times;
-        </span>
+        </button>
         <h3>आपकी जांचें / My Check History</h3>
         <div className="modal-body">
           {loading ? (

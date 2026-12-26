@@ -8,7 +8,7 @@ function BarsFor({ rows, labelKey }) {
     const w = Math.max(2, Math.round((r.n / max) * 100));
     return (
       <div className="bar-row" key={i}>
-        <span className="barlabel">{r[labelKey] || "–"}</span>
+        <span className="barlabel">{r[labelKey] || "-"}</span>
         <span className="barwrap">
           <span className="bar" style={{ width: `${w}%` }} />
         </span>
@@ -19,22 +19,51 @@ function BarsFor({ rows, labelKey }) {
 }
 
 export default function AdminModal({ isOpen, onClose, token }) {
+  const [tab, setTab] = useState("stats");
   const [data, setData] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [apps, setApps] = useState([]);
+  const [schemes, setSchemes] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState("");
+
+  const authHeaders = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
   const fetchStats = useCallback(async () => {
-    const res = await fetch("/api/admin/stats", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetch("/api/admin/stats", { headers: { Authorization: `Bearer ${token}` } });
     const d = await res.json();
     if (!res.ok) throw new Error(d.error || "Access denied.");
     return d;
   }, [token]);
 
+  const fetchUsers = useCallback(async () => {
+    const res = await fetch("/api/admin/users", { headers: { Authorization: `Bearer ${token}` } });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Failed to load users.");
+    setUsers(d.users || []);
+  }, [token]);
+
+  const fetchApps = useCallback(async () => {
+    const res = await fetch("/api/admin/applications", { headers: { Authorization: `Bearer ${token}` } });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Failed to load applications.");
+    setApps(d.applications || []);
+  }, [token]);
+
+  const fetchSchemes = useCallback(async () => {
+    const res = await fetch("/api/admin/schemes", { headers: { Authorization: `Bearer ${token}` } });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || "Failed to load schemes.");
+    setSchemes(d.schemes || []);
+  }, [token]);
+
   useEffect(() => {
     if (!(isOpen && token)) return;
     let cancelled = false;
+    setLoading(true);
+    setError("");
+    setMsg("");
     fetchStats()
       .then((d) => {
         if (!cancelled) setData(d);
@@ -45,69 +74,267 @@ export default function AdminModal({ isOpen, onClose, token }) {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+    fetchUsers().catch(() => {});
+    fetchApps().catch(() => {});
+    fetchSchemes().catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [isOpen, token, fetchStats]);
+  }, [isOpen, token, fetchStats, fetchUsers, fetchApps, fetchSchemes]);
+
+  async function updateUser(id, updates) {
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, {
+        method: "PUT",
+        headers: authHeaders,
+        body: JSON.stringify(updates),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Update failed.");
+      setUsers((prev) => prev.map((u) => (u.id === id ? d.user : u)));
+      setMsg("User updated.");
+      setTimeout(() => setMsg(""), 2000);
+    } catch (e) {
+      setMsg(e.message);
+    }
+  }
+
+  async function deleteUser(id) {
+    if (!confirm("Delete this user? This cannot be undone.")) return;
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Delete failed.");
+      setUsers((prev) => prev.filter((u) => u.id !== id));
+      setMsg("User deleted.");
+      setTimeout(() => setMsg(""), 2000);
+    } catch (e) {
+      setMsg(e.message);
+    }
+  }
+
+  async function updateApp(id, updates) {
+    try {
+      const res = await fetch(`/api/admin/applications/${id}`, {
+        method: "PUT",
+        headers: authHeaders,
+        body: JSON.stringify(updates),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Update failed.");
+      setApps((prev) => prev.map((a) => (a.id === id ? { ...a, ...d.application } : a)));
+      setMsg("Application updated.");
+      setTimeout(() => setMsg(""), 2000);
+    } catch (e) {
+      setMsg(e.message);
+    }
+  }
 
   if (!isOpen) return null;
 
-  // Signing out mid-session is the only way to reach this without a token.
   const needsLogin = !token;
-  const viewLoading = loading && !needsLogin;
+  const viewLoading = loading && !needsLogin && tab === "stats";
   const viewError = needsLogin ? "Login required." : error;
 
   return (
-    <div className="modal-backdrop open">
-      <div className="modal large">
-        <span className="close" onClick={onClose}>
+    <div
+      className="modal-backdrop open"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal large" role="dialog" aria-modal="true" aria-label="Admin Dashboard">
+        <button type="button" className="close" aria-label="Close" onClick={onClose}>
           &times;
-        </span>
-        <h3>Admin Dashboard — Analytics</h3>
+        </button>
+        <h3>Admin Dashboard</h3>
+        <div className="admin-tabs">
+          <button className={tab === "stats" ? "active" : ""} onClick={() => setTab("stats")}>
+            Analytics
+          </button>
+          <button className={tab === "users" ? "active" : ""} onClick={() => setTab("users")}>
+            Users
+          </button>
+          <button className={tab === "apps" ? "active" : ""} onClick={() => setTab("apps")}>
+            Applications
+          </button>
+          <button className={tab === "schemes" ? "active" : ""} onClick={() => setTab("schemes")}>
+            Schemes
+          </button>
+        </div>
+        {msg && <div className="admin-msg">{msg}</div>}
         <div className="modal-body">
           <div id="adminContent">
-            {viewLoading ? (
-              <div className="empty-state">लोड हो रहा है… / Loading…</div>
-            ) : viewError ? (
-              <div className="empty-state">{viewError}</div>
-            ) : data ? (
+            {tab === "stats" && (
               <>
-                <div className="admin-grid">
-                  <div className="stat-card">
-                    <div className="num">{data.users}</div>
-                    <div className="lbl">Users</div>
-                  </div>
-                  <div className="stat-card">
-                    <div className="num">{data.checks}</div>
-                    <div className="lbl">Eligibility checks</div>
-                  </div>
-                  <div className="stat-card">
-                    <div className="num">{data.applications}</div>
-                    <div className="lbl">Tracked applications</div>
-                  </div>
-                  <div className="stat-card">
-                    <div className="num">{data.schemes}</div>
-                    <div className="lbl">Schemes</div>
-                  </div>
-                </div>
-                <div className="admin-section">
-                  <h4>Checks — last 7 days</h4>
-                  <BarsFor rows={data.trend} labelKey="day" />
-                </div>
-                <div className="admin-section">
-                  <h4>Most matched schemes</h4>
-                  <BarsFor rows={data.topSchemes} labelKey="name" />
-                </div>
-                <div className="admin-section">
-                  <h4>State-wise checks</h4>
-                  <BarsFor rows={data.topStates} labelKey="state" />
-                </div>
-                <div className="admin-section">
-                  <h4>Category-wise checks</h4>
-                  <BarsFor rows={data.topCategories} labelKey="category" />
-                </div>
+                {viewLoading ? (
+                  <div className="empty-state">Loading...</div>
+                ) : viewError ? (
+                  <div className="empty-state">{viewError}</div>
+                ) : data ? (
+                  <>
+                    <div className="admin-grid">
+                      <div className="stat-card">
+                        <div className="num">{data.users}</div>
+                        <div className="lbl">Users</div>
+                      </div>
+                      <div className="stat-card">
+                        <div className="num">{data.checks}</div>
+                        <div className="lbl">Eligibility checks</div>
+                      </div>
+                      <div className="stat-card">
+                        <div className="num">{data.applications}</div>
+                        <div className="lbl">Tracked applications</div>
+                      </div>
+                      <div className="stat-card">
+                        <div className="num">{data.schemes}</div>
+                        <div className="lbl">Schemes</div>
+                      </div>
+                    </div>
+                    <div className="admin-section">
+                      <h4>Checks - last 7 days</h4>
+                      <BarsFor rows={data.trend} labelKey="day" />
+                    </div>
+                    <div className="admin-section">
+                      <h4>Most matched schemes</h4>
+                      <BarsFor rows={data.topSchemes} labelKey="name" />
+                    </div>
+                    <div className="admin-section">
+                      <h4>State-wise checks</h4>
+                      <BarsFor rows={data.topStates} labelKey="state" />
+                    </div>
+                    <div className="admin-section">
+                      <h4>Category-wise checks</h4>
+                      <BarsFor rows={data.topCategories} labelKey="category" />
+                    </div>
+                  </>
+                ) : null}
               </>
-            ) : null}
+            )}
+
+            {tab === "users" && (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Verified</th>
+                      <th>Joined</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {users.map((u) => (
+                      <tr key={u.id}>
+                        <td>{u.name}</td>
+                        <td>{u.email}</td>
+                        <td>
+                          <select value={u.role} onChange={(e) => updateUser(u.id, { role: e.target.value })}>
+                            <option value="user">user</option>
+                            <option value="admin">admin</option>
+                          </select>
+                        </td>
+                        <td>
+                          <select value={u.email_verified ? "yes" : "no"} onChange={(e) => updateUser(u.id, { email_verified: e.target.value === "yes" })}>
+                            <option value="yes">Yes</option>
+                            <option value="no">No</option>
+                          </select>
+                        </td>
+                        <td>{u.created_at ? new Date(u.created_at).toLocaleDateString() : "-"}</td>
+                        <td>
+                          <button className="admin-btn danger" onClick={() => deleteUser(u.id)}>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {users.length === 0 && <div className="empty-state">No users.</div>}
+              </div>
+            )}
+
+            {tab === "apps" && (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>User</th>
+                      <th>Scheme</th>
+                      <th>Status</th>
+                      <th>Notes</th>
+                      <th>Updated</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {apps.map((a) => (
+                      <tr key={a.id}>
+                        <td>
+                          <div>{a.user_name}</div>
+                          <div className="muted">{a.user_email}</div>
+                        </td>
+                        <td>{a.scheme_name}</td>
+                        <td>
+                          <select value={a.status} onChange={(e) => updateApp(a.id, { status: e.target.value })}>
+                            <option value="saved">saved</option>
+                            <option value="applied">applied</option>
+                            <option value="documents_pending">documents_pending</option>
+                            <option value="approved">approved</option>
+                            <option value="rejected">rejected</option>
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            className="admin-input"
+                            defaultValue={a.notes || ""}
+                            onBlur={(e) => {
+                              if (e.target.value !== (a.notes || "")) updateApp(a.id, { notes: e.target.value });
+                            }}
+                            placeholder="Notes..."
+                          />
+                        </td>
+                        <td>{a.updated_at ? new Date(a.updated_at).toLocaleString() : "-"}</td>
+                        <td>-</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {apps.length === 0 && <div className="empty-state">No applications.</div>}
+              </div>
+            )}
+
+            {tab === "schemes" && (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Level</th>
+                      <th>State</th>
+                      <th>Category</th>
+                      <th>Ministry</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {schemes.map((s) => (
+                      <tr key={s.id}>
+                        <td className="mono">{s.id}</td>
+                        <td>{s.name}</td>
+                        <td>{s.level}</td>
+                        <td>{s.state || "-"}</td>
+                        <td>{s.category}</td>
+                        <td>{s.ministry}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {schemes.length === 0 && <div className="empty-state">No schemes.</div>}
+              </div>
+            )}
           </div>
         </div>
       </div>

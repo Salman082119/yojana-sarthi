@@ -9,8 +9,27 @@ import {
 } from "../utils/constants";
 import "../styles/form.css";
 
-export default function EligibilityForm({ formData, onChange, onSubmit, isChecking }) {
+const AGE_CHIPS = ["22", "35", "50", "62"];
+const INCOME_CHIPS = [
+  { label: "₹1L", value: "100000" },
+  { label: "₹2.5L", value: "250000" },
+  { label: "₹5L", value: "500000" },
+  { label: "₹8L", value: "800000" },
+];
+
+export default function EligibilityForm({ formData, onChange, onReset, onSubmit, isChecking }) {
   const showLandSize = formData.landOwner || formData.occupation === "farmer";
+
+  const filledChecks = [
+    Boolean(formData.age),
+    Boolean(formData.gender),
+    Boolean(formData.residence),
+    Boolean(formData.income),
+    Boolean(formData.category),
+    Boolean(formData.education),
+  ];
+  const filledCount = filledChecks.filter(Boolean).length;
+  const pct = Math.round((filledCount / filledChecks.length) * 100);
 
   const handlePill = useCallback(
     (key, value) => {
@@ -21,39 +40,72 @@ export default function EligibilityForm({ formData, onChange, onSubmit, isChecki
 
   return (
     <section className="ledger">
-      <h2>अपनी जानकारी भरें</h2>
-      <p className="sub">Fill in your details to check eligibility</p>
+      <div className="ledger-head">
+        <div>
+          <h2>अपनी जानकारी भरें</h2>
+          <p className="sub">Fill in your details to check eligibility</p>
+        </div>
+        {onReset && (
+          <button type="button" className="reset-link-btn" onClick={onReset}>
+            ↺ Reset
+          </button>
+        )}
+      </div>
+
+      <div className="progress-wrap">
+        <div className="progress-meta">
+          <span>Profile completeness</span>
+          <span className="mono">{filledCount}/6</span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
 
       <div className="field">
-        <label>आयु / Age (years)</label>
+        <label htmlFor="age">आयु / Age (years)</label>
         <input
           type="number"
           id="age"
           min="0"
           max="120"
+          placeholder="e.g. 28"
           value={formData.age}
           onChange={(e) => onChange("age", e.target.value)}
         />
+        <div className="quick-chips">
+          {AGE_CHIPS.map((val) => (
+            <button
+              key={val}
+              type="button"
+              className={`quick-chip${String(formData.age) === val ? " active" : ""}`}
+              onClick={() => onChange("age", val)}
+            >
+              {val} yrs
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="field">
         <label>लिंग / Gender</label>
         <div className="radio-row">
           {GENDER_OPTIONS.map((g) => (
-            <div
+            <button
               key={g.value}
+              type="button"
               className={`pill${formData.gender === g.value ? " active" : ""}`}
               data-val={g.value}
               onClick={() => handlePill("gender", g.value)}
             >
               {g.label}
-            </div>
+            </button>
           ))}
         </div>
       </div>
 
       <div className="field">
-        <label>राज्य / State or UT</label>
+        <label htmlFor="state">राज्य / State or UT</label>
         <select id="state" value={formData.state} onChange={(e) => onChange("state", e.target.value)}>
           {STATES.map((s) => (
             <option key={s} value={s}>
@@ -67,30 +119,47 @@ export default function EligibilityForm({ formData, onChange, onSubmit, isChecki
         <label>क्षेत्र / Residence Area</label>
         <div className="radio-row">
           {RESIDENCE_OPTIONS.map((r) => (
-            <div
+            <button
               key={r.value}
+              type="button"
               className={`pill${formData.residence === r.value ? " active" : ""}`}
               onClick={() => handlePill("residence", r.value)}
             >
               {r.label}
-            </div>
+            </button>
           ))}
         </div>
       </div>
 
       <div className="field">
-        <label>वार्षिक पारिवारिक आय / Annual Family Income (₹)</label>
-        <input
-          type="number"
-          id="income"
-          min="0"
-          value={formData.income}
-          onChange={(e) => onChange("income", e.target.value)}
-        />
+        <label htmlFor="income">वार्षिक पारिवारिक आय / Annual Family Income</label>
+        <div className="input-wrap">
+          <span className="input-prefix">₹</span>
+          <input
+            type="number"
+            id="income"
+            min="0"
+            placeholder="e.g. 120000"
+            value={formData.income}
+            onChange={(e) => onChange("income", e.target.value)}
+          />
+        </div>
+        <div className="quick-chips">
+          {INCOME_CHIPS.map((chip) => (
+            <button
+              key={chip.value}
+              type="button"
+              className={`quick-chip${String(formData.income) === chip.value ? " active" : ""}`}
+              onClick={() => onChange("income", chip.value)}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="field">
-        <label>शिक्षा / Education</label>
+        <label htmlFor="education">शिक्षा / Education</label>
         <select
           id="education"
           value={formData.education}
@@ -106,7 +175,7 @@ export default function EligibilityForm({ formData, onChange, onSubmit, isChecki
       </div>
 
       <div className="field">
-        <label>परिवार के सदस्य / Family Size (members)</label>
+        <label htmlFor="familySize">परिवार के सदस्य / Family Size (members)</label>
         <input
           type="number"
           id="familySize"
@@ -120,7 +189,7 @@ export default function EligibilityForm({ formData, onChange, onSubmit, isChecki
 
       {showLandSize && (
         <div className="field">
-          <label>कृषि भूमि (एकड़ में) / Agricultural Land (acres)</label>
+          <label htmlFor="landSizeAcres">कृषि भूमि (एकड़ में) / Agricultural Land (acres)</label>
           <input
             type="number"
             id="landSizeAcres"
@@ -137,19 +206,20 @@ export default function EligibilityForm({ formData, onChange, onSubmit, isChecki
         <label>श्रेणी / Category</label>
         <div className="radio-row">
           {CATEGORY_OPTIONS.map((c) => (
-            <div
+            <button
               key={c.value}
+              type="button"
               className={`pill${formData.category === c.value ? " active" : ""}`}
               onClick={() => handlePill("category", c.value)}
             >
               {c.label}
-            </div>
+            </button>
           ))}
         </div>
       </div>
 
       <div className="field">
-        <label>व्यवसाय / Occupation</label>
+        <label htmlFor="occupation">व्यवसाय / Occupation</label>
         <select
           id="occupation"
           value={formData.occupation}
@@ -165,54 +235,56 @@ export default function EligibilityForm({ formData, onChange, onSubmit, isChecki
 
       <div className="field">
         <label>अतिरिक्त जानकारी / Additional details</label>
-        <label className="check-inline">
-          <input
-            type="checkbox"
-            id="landOwner"
-            checked={formData.landOwner}
-            onChange={(e) => onChange("landOwner", e.target.checked)}
-          />
-          कृषि भूमि है / Owns agricultural land
-        </label>
-        <label className="check-inline">
-          <input
-            type="checkbox"
-            id="bpl"
-            checked={formData.bpl}
-            onChange={(e) => onChange("bpl", e.target.checked)}
-          />
-          BPL राशन कार्ड
-        </label>
-        <label className="check-inline">
-          <input
-            type="checkbox"
-            id="disability"
-            checked={formData.disability}
-            onChange={(e) => onChange("disability", e.target.checked)}
-          />
-          दिव्यांग / Person with disability
-        </label>
-        <label className="check-inline">
-          <input
-            type="checkbox"
-            id="widow"
-            checked={formData.widow}
-            onChange={(e) => onChange("widow", e.target.checked)}
-          />
-          विधवा / Widow
-        </label>
-        <label className="check-inline">
-          <input
-            type="checkbox"
-            id="noPucca"
-            checked={formData.noPucca}
-            onChange={(e) => onChange("noPucca", e.target.checked)}
-          />
-          पक्का घर नहीं है / No pucca house
-        </label>
+        <div className="check-grid">
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              id="landOwner"
+              checked={formData.landOwner}
+              onChange={(e) => onChange("landOwner", e.target.checked)}
+            />
+            कृषि भूमि है / Owns agricultural land
+          </label>
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              id="bpl"
+              checked={formData.bpl}
+              onChange={(e) => onChange("bpl", e.target.checked)}
+            />
+            BPL राशन कार्ड
+          </label>
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              id="disability"
+              checked={formData.disability}
+              onChange={(e) => onChange("disability", e.target.checked)}
+            />
+            दिव्यांग / Person with disability
+          </label>
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              id="widow"
+              checked={formData.widow}
+              onChange={(e) => onChange("widow", e.target.checked)}
+            />
+            विधवा / Widow
+          </label>
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              id="noPucca"
+              checked={formData.noPucca}
+              onChange={(e) => onChange("noPucca", e.target.checked)}
+            />
+            पक्का घर नहीं है / No pucca house
+          </label>
+        </div>
       </div>
 
-      <button className="submit-btn" id="checkBtn" onClick={onSubmit} disabled={isChecking}>
+      <button type="button" className="submit-btn" id="checkBtn" onClick={onSubmit} disabled={isChecking}>
         {isChecking ? "जांच रहे हैं... Checking..." : "पात्रता जांचें — Check Eligibility"}
       </button>
     </section>

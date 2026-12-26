@@ -49,12 +49,26 @@ export default function BrowseModal({ isOpen, onClose, loadSchemes, isTracked, o
     return true;
   });
 
+  const hasActiveFilters = Boolean(search.trim() || category || level || state);
+
+  function resetFilters() {
+    setSearch("");
+    setCategory("");
+    setLevel("");
+    setState("");
+  }
+
   return (
-    <div className="modal-backdrop open">
-      <div className="modal large">
-        <span className="close" onClick={onClose}>
+    <div
+      className="modal-backdrop open"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal large" role="dialog" aria-modal="true" aria-label="All Schemes">
+        <button type="button" className="close" aria-label="Close" onClick={onClose}>
           &times;
-        </span>
+        </button>
         <h3>सभी योजनाएं / All Schemes</h3>
         <div className="browse-controls">
           <input
@@ -85,9 +99,16 @@ export default function BrowseModal({ isOpen, onClose, loadSchemes, isTracked, o
             ))}
           </select>
         </div>
-        <p className="browse-count">
-          {filtered.length} scheme{filtered.length === 1 ? "" : "s"}
-        </p>
+        <div className="browse-head-row">
+          <p className="browse-count">
+            {filtered.length} scheme{filtered.length === 1 ? "" : "s"}
+          </p>
+          {hasActiveFilters && (
+            <button type="button" className="reset-link-btn" onClick={resetFilters}>
+              ↺ Reset filters
+            </button>
+          )}
+        </div>
         <div className="modal-body">
           <div className="browse-list">
             {loading ? (

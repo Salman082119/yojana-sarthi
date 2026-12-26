@@ -15,6 +15,7 @@ const healthRoutes = require("./routes/health");
 const seed = require("./seed");
 const pool = require("./db");
 const { makeLimiter } = require("./middleware/rateLimit");
+const { emailConfigStatus } = require("./mailer");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -166,6 +167,19 @@ async function start() {
 
   await cleanupTokens();
   setInterval(cleanupTokens, 24 * 60 * 60 * 1000).unref();
+
+  // Boot-time summary: enough to confirm the deploy env without revealing the
+  // Resend key. Warnings explain why mail would not reach real users.
+  const email = emailConfigStatus();
+  const adminCount = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((emailAddress) => emailAddress.trim())
+    .filter(Boolean).length;
+  console.log(
+    `Email delivery: ${email.provider === "resend" ? `Resend (from ${email.from})` : "console dev mode"}`
+  );
+  if (email.warning) console.warn(`[email] ${email.warning}`);
+  console.log(`Admin emails configured: ${adminCount}`);
 
   app.listen(PORT, () => {
     console.log(`Yojana Saarthi server running on port ${PORT}`);

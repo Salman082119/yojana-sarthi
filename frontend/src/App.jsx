@@ -63,6 +63,14 @@ export default function App() {
   const [appsCache, setAppsCache] = useState([]);
   const [error, setError] = useState("");
   const [verifyNote, setVerifyNote] = useState("");
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((text, type = "info") => {
+    setToast({ text, type });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
 
   const authModal = useModal(opensAuthFromHash());
   const browseModal = useModal();
@@ -128,10 +136,23 @@ export default function App() {
   }, [token]);
 
   useEffect(() => {
-    if (printAreaRef.current) {
-      window.print();
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key !== "Escape") return;
+      if (adminModal.isOpen) adminModal.close();
+      else if (applicationsModal.isOpen) applicationsModal.close();
+      else if (historyModal.isOpen) historyModal.close();
+      else if (browseModal.isOpen) browseModal.close();
+      else if (authModal.isOpen) authModal.close();
     }
-  }, [result]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [adminModal, applicationsModal, historyModal, browseModal, authModal]);
 
   function handleLogout() {
     logout();
@@ -159,9 +180,16 @@ export default function App() {
       });
       const data = await apiPost("/api/check", payload);
       setResult(data);
+      if (window.innerWidth < 960) {
+        setTimeout(() => {
+          document.getElementById("resultsSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+      }
+      showToast(`${data.count} eligible scheme${data.count === 1 ? "" : "s"} found!`, "success");
     } catch {
       setError("Server se connect nahi ho paya. Backend chalu hai check karein.");
       setResult(null);
+      showToast("Server se connect nahi ho paya.", "error");
     } finally {
       setIsChecking(false);
     }
@@ -181,8 +209,10 @@ export default function App() {
         await apiPost("/api/applications", { scheme_id: schemeId, status: "saved" });
       }
       await loadApplicationsSilently();
+      showToast(wasTracked ? "Removed from tracking." : "Added to My Applications!", "success");
       return { tracked: !wasTracked };
     } catch (e) {
+      showToast(e.message || "Could not update tracking.", "error");
       return { error: e.message };
     }
   }
@@ -195,8 +225,9 @@ export default function App() {
     try {
       await apiPatch(`/api/applications/${encodeURIComponent(schemeId)}`, { status });
       await loadApplicationsSilently();
+      showToast("Application status updated.", "success");
     } catch (e) {
-      alert(e.message || "Status update nahi hua.");
+      showToast(e.message || "Status update nahi hua.", "error");
     }
   }
 
@@ -204,8 +235,9 @@ export default function App() {
     try {
       await apiDelete(`/api/applications/${encodeURIComponent(schemeId)}`);
       await loadApplicationsSilently();
+      showToast("Removed from applications.", "info");
     } catch (e) {
-      alert(e.message || "Delete nahi hua.");
+      showToast(e.message || "Delete nahi hua.", "error");
     }
   }
 
@@ -246,9 +278,11 @@ export default function App() {
       navigator.clipboard
         .writeText(text)
         .then(() => {
-          alert("Result clipboard par copy ho gaya / Results copied to clipboard.");
+          showToast("Results copied to clipboard!", "success");
         })
-        .catch(() => {});
+        .catch(() => {
+          showToast("Clipboard copy failed.", "error");
+        });
     }
   }
 
@@ -310,6 +344,12 @@ export default function App() {
         <EligibilityForm
           formData={formData}
           onChange={updateField}
+          onReset={() => {
+            setFormData(EMPTY_FORM);
+            setResult(null);
+            setError("");
+            showToast("Form reset ho gaya.", "info");
+          }}
           onSubmit={runCheck}
           isChecking={isChecking}
         />
@@ -317,9 +357,11 @@ export default function App() {
         <ResultsPanel
           result={result}
           schemeTotal={schemeTotal}
+          isChecking={isChecking}
           error={error}
           onShare={shareResults}
           onPrint={printResults}
+          onBrowse={browseModal.open}
           isTracked={isTracked}
           onToggleTrack={toggleTrack}
           token={token}
@@ -328,6 +370,12 @@ export default function App() {
 
       <Footer />
       <div id="printArea" ref={printAreaRef} />
+
+      {toast && (
+        <div className="toast-wrap" role="status" aria-live="polite">
+          <div className={`toast ${toast.type}`}>{toast.text}</div>
+        </div>
+      )}
 
       {authModal.isOpen && (
         <AuthModal

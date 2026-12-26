@@ -204,8 +204,34 @@ Push to GitHub, then on Render pick **New → Blueprint** and connect the repo.
 - Start: `npm start`
 - You supply `DATABASE_URL`; `JWT_SECRET` is generated for you
 - `APP_URL` is pre-set to the service URL so reset/verify emails link to the
-  right place. Set `RESEND_API_KEY` (and ideally a verified `MAIL_FROM`) to
-  actually deliver email, and `ADMIN_EMAILS` if you want the admin dashboard.
+  right place. Set `RESEND_API_KEY` and `ADMIN_EMAILS` in the dashboard, and
+  `MAIL_FROM` once your sending domain is verified in Resend. `render.yaml`
+  marks all three as `sync: false`, so a blueprint sync will not overwrite the
+  values you enter in the dashboard.
+- `MAIL_FROM` falls back to `onboarding@resend.dev` when unset, which Resend
+  only delivers to the account owner's own address. Add a domain in Resend,
+  publish its SPF/DKIM records, then point `MAIL_FROM` at that domain.
+- Adding an existing account's address to `ADMIN_EMAILS` takes effect on its
+  next login (the role is synced then).
+
+After a deploy the service log prints the email setup and admin count, so the
+env vars can be confirmed without opening the dashboard:
+
+```
+Email delivery: Resend (from Yojana Saarthi <no-reply@yourdomain.com>)
+Admin emails configured: 1
+```
+
+Anything wrong shows up as an `[email] ...` warning. To prove
+real delivery, send a test message:
+
+```bash
+npm run test-email -- you@example.com
+```
+
+It prints the Resend message id. Check the inbox, then Resend → Emails → status
+`delivered`. Finish with a fresh signup (verification link) and one "forgot
+password" round trip.
 
 Render's free tier sleeps after ~15 minutes idle and takes ~30s to wake. Upgrade
 to remove that.

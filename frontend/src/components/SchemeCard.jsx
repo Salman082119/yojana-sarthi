@@ -1,19 +1,37 @@
+import { useState } from "react";
+
 export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp = false }) {
+  const [checkedDocs, setCheckedDocs] = useState({});
+
   const levelTag =
     scheme.level === "central" ? (
       <span className="tag central">Central</span>
     ) : (
       <span className="tag state">{scheme.state}</span>
     );
-  const score =
-    typeof scheme.score === "number" ? <span className="match-chip">{scheme.score}% Match</span> : null;
+  const hasScore = typeof scheme.score === "number";
+  const score = hasScore ? <span className="match-chip">{scheme.score}% Match</span> : null;
 
-  const docs = (scheme.documents || []).length ? (
+  const docItems = scheme.documents || [];
+  const checkedCount = docItems.filter((_, i) => checkedDocs[i]).length;
+
+  const docs = docItems.length ? (
     <details className="scheme-dets">
-      <summary>📄 आवश्यक दस्तावेज़ / Required Documents</summary>
-      <ul className="dets-list">
-        {scheme.documents.map((d, i) => (
-          <li key={i}>{d}</li>
+      <summary>
+        📄 आवश्यक दस्तावेज़ / Required Documents ({checkedCount}/{docItems.length})
+      </summary>
+      <ul className="doc-check-list">
+        {docItems.map((d, i) => (
+          <li key={i}>
+            <label className={`doc-check-item${checkedDocs[i] ? " checked" : ""}`}>
+              <input
+                type="checkbox"
+                checked={!!checkedDocs[i]}
+                onChange={() => setCheckedDocs((prev) => ({ ...prev, [i]: !prev[i] }))}
+              />
+              <span>{d}</span>
+            </label>
+          </li>
         ))}
       </ul>
     </details>
@@ -35,6 +53,7 @@ export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp
     const tracked = isTracked ? isTracked(scheme.id) : false;
     trackBtn = (
       <button
+        type="button"
         className={`track-btn${tracked ? " tracked" : ""}`}
         data-scheme={scheme.id}
         onClick={() => onToggleTrack(scheme.id)}
@@ -66,6 +85,11 @@ export default function SchemeCard({ scheme, isTracked, onToggleTrack, showStamp
           </div>
         )}
       </div>
+      {hasScore && (
+        <div className="match-bar" aria-label={`Match score ${scheme.score}%`}>
+          <div className="match-bar-fill" style={{ width: `${Math.min(100, Math.max(0, scheme.score))}%` }} />
+        </div>
+      )}
       <p className="scheme-desc">{scheme.description}</p>
       <p className="scheme-meta">
         <b>Ministry/Dept:</b> {scheme.ministry}

@@ -13,7 +13,8 @@ export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
       {formatMissLabel(m, EDU_LABELS)}
     </span>
   ));
-  const score = typeof scheme.score === "number" ? <span className="match-chip">{scheme.score}%</span> : null;
+  const hasScore = typeof scheme.score === "number";
+  const score = hasScore ? <span className="match-chip">{scheme.score}%</span> : null;
 
   const docs = (scheme.documents || []).length ? (
     <details className="scheme-dets">
@@ -65,6 +66,11 @@ export default function NearMatchCard({ scheme, isTracked, onToggleTrack }) {
         </div>
       </div>
       <div className="miss-list">{chips}</div>
+      {hasScore && (
+        <div className="match-bar" aria-label={`Match score ${scheme.score}%`}>
+          <div className="match-bar-fill" style={{ width: `${Math.min(100, Math.max(0, scheme.score))}%` }} />
+        </div>
+      )}
       <p className="scheme-desc">{scheme.description}</p>
       <p className="scheme-meta">
         <b>Ministry/Dept:</b> {scheme.ministry}

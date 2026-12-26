@@ -2,7 +2,8 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(8, 14, 26, 0.62);
+  backdrop-filter: blur(4px);
   align-items: center;
   justify-content: center;
   z-index: 50;
@@ -10,15 +11,39 @@
 
 .modal-backdrop.open {
   display: flex;
+  animation: fadeBackdrop 0.14s ease-out forwards;
 }
 
 .modal {
-  background: var(--paper);
-  border-radius: 6px;
+  background: #f4eee0;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
   padding: 28px;
-  width: 340px;
-  max-width: 90vw;
+  width: 360px;
+  max-width: 92vw;
   position: relative;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: popModal 0.18s ease-out forwards;
+}
+
+@keyframes fadeBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popModal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal h3 {
@@ -79,11 +104,27 @@
 
 .modal .close {
   position: absolute;
-  top: 10px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(26, 43, 76, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  font-size: 18px;
-  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--navy);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.modal .close:hover {
+  background: rgba(163, 38, 56, 0.14);
+  color: var(--seal-red);
+  transform: scale(1.06);
 }
 
 .modal .forgot-link {
@@ -91,7 +132,8 @@
   font-size: 12.5px;
   color: var(--seal-red);
   cursor: pointer;
-  margin: -4px 0 10px;
+  margin: 12px 0 4px;
+  font-weight: 600;
 }
 
 .modal .forgot-link:hover {
@@ -137,11 +179,19 @@
   color: var(--ink);
 }
 
+.browse-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
 .browse-count {
   font-size: 12px;
   color: var(--muted);
   font-family: "IBM Plex Mono", monospace;
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 .browse-list {
