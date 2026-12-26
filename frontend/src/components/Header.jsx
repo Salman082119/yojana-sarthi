@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { LANG_OPTIONS, t } from "../utils/i18n";
 
 export default function Header({
@@ -14,6 +15,32 @@ export default function Header({
   onAdmin,
   onLogout,
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onClickOutside(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    }
+    function onEsc(e) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onClickOutside);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [menuOpen]);
+
+  const runMenuAction = (fn) => {
+    setMenuOpen(false);
+    if (fn) fn();
+  };
+
   return (
     <header>
       <div className="header-row">
@@ -62,17 +89,56 @@ export default function Header({
           </button>
           <div className="auth-box">
             {user && user.name ? (
-              <>
-                <span className="userchip">Hi, {user.name}</span>
-                <button onClick={onApplications}>My Applications</button>
-                <button onClick={onHistory}>My History</button>
-                {isAdmin && <button onClick={onAdmin}>Admin</button>}
-                <button onClick={onLogout}>Logout</button>
-              </>
+              <div className="user-menu-wrap" ref={menuRef}>
+                <button
+                  type="button"
+                  className="user-menu-trigger"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                >
+                  <span className="user-avatar" aria-hidden="true">
+                    {String(user.name).trim().charAt(0).toUpperCase() || "U"}
+                  </span>
+                  <span className="user-name-text">{user.name}</span>
+                  <span aria-hidden="true">{menuOpen ? "▲" : "▾"}</span>
+                </button>
+                {menuOpen && (
+                  <div className="user-dropdown" role="menu">
+                    <div className="user-dropdown-head">
+                      <b>{user.name}</b>
+                      {user.email && <small>{user.email}</small>}
+                    </div>
+                    <button type="button" role="menuitem" onClick={() => runMenuAction(onApplications)}>
+                      📋 {t(lang, "मेरे आवेदन", "My Applications")}
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => runMenuAction(onHistory)}>
+                      🕘 {t(lang, "मेरा इतिहास", "My History")}
+                    </button>
+                    {isAdmin && (
+                      <button type="button" role="menuitem" onClick={() => runMenuAction(onAdmin)}>
+                        🛡️ {t(lang, "एडमिन", "Admin")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="logout-item"
+                      onClick={() => runMenuAction(onLogout)}
+                    >
+                      ↪ {t(lang, "लॉगआउट", "Logout")}
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
-                <button onClick={() => onAuth("login")}>Login</button>
-                <button onClick={() => onAuth("register")}>Register</button>
+                <button type="button" onClick={() => onAuth("login")}>
+                  {t(lang, "लॉगिन", "Login")}
+                </button>
+                <button type="button" onClick={() => onAuth("register")}>
+                  {t(lang, "रजिस्टर", "Register")}
+                </button>
               </>
             )}
           </div>

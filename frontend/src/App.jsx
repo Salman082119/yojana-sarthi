@@ -67,6 +67,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [verifyNote, setVerifyNote] = useState("");
   const [toast, setToast] = useState(null);
+  const [showTop, setShowTop] = useState(false);
   const [lang, setLang] = useState(() => {
     try {
       return localStorage.getItem("ys_lang") || "both";
@@ -263,6 +264,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    function onScroll() {
+      setShowTop(window.scrollY > 420);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     function onKeyDown(e) {
       if (e.key !== "Escape") return;
       if (compareModal.isOpen) compareModal.close();
@@ -400,10 +409,47 @@ export default function App() {
   }
 
   function whatsappShare() {
+    const countLabel = schemeTotal && schemeTotal !== "..." && schemeTotal !== "?" ? schemeTotal : "136";
     const text = result
       ? buildShareText()
-      : "योजना सारथी — Check your eligibility for 118+ Indian Government Schemes:\nhttps://yojana-sarthi-t9bc.onrender.com";
+      : `योजना सारथी — Check your eligibility for ${countLabel}+ Indian Government Schemes:\nhttps://yojana-sarthi-t9bc.onrender.com`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
+
+  function buildSingleSchemeText(scheme) {
+    const lines = [
+      `${scheme.name}${scheme.name_hi ? ` (${scheme.name_hi})` : ""}`,
+      scheme.description ? `\n${scheme.description}` : "",
+      scheme.ministry ? `\nMinistry/Dept: ${scheme.ministry}` : "",
+      Array.isArray(scheme.documents) && scheme.documents.length
+        ? `\nDocuments: ${scheme.documents.slice(0, 5).join(", ")}`
+        : "",
+      scheme.official_link ? `\nOfficial Portal: ${scheme.official_link}` : "",
+    ];
+    return lines.filter(Boolean).join("");
+  }
+
+  function copyScheme(scheme) {
+    const text = buildSingleSchemeText(scheme);
+    if (!navigator.clipboard) {
+      showToast("Clipboard available nahi hai.", "error");
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => showToast("Scheme details copied!", "success"))
+      .catch(() => showToast("Copy failed.", "error"));
+  }
+
+  function whatsappScheme(scheme) {
+    const text = buildSingleSchemeText(scheme);
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
+
+  function handleQuickProfile(data) {
+    const nextData = { ...EMPTY_FORM, ...data };
+    setFormData(nextData);
+    runCheck(nextData);
   }
 
   function shareResults() {
@@ -513,6 +559,9 @@ export default function App() {
           onWhatsAppShare={whatsappShare}
           onPrint={printResults}
           onBrowse={browseModal.open}
+          onQuickProfile={handleQuickProfile}
+          onCopyScheme={copyScheme}
+          onWhatsAppScheme={whatsappScheme}
           isTracked={isTracked}
           onToggleTrack={toggleTrack}
           isDocChecked={isDocChecked}
@@ -540,6 +589,18 @@ export default function App() {
             </button>
           </div>
         </div>
+      )}
+
+      {showTop && (
+        <button
+          type="button"
+          className={`back-to-top${compareList.length > 0 ? " shifted" : ""}`}
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Back to top"
+          title="Back to top"
+        >
+          ↑
+        </button>
       )}
 
       {toast && (

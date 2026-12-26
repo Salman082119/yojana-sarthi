@@ -9,27 +9,37 @@ export default function SchemeCard({
   onToggleDoc,
   isCompared,
   onToggleCompare,
+  onCopyScheme,
+  onWhatsAppScheme,
   lang = "both",
   showStamp = false,
 }) {
   const levelTag =
     scheme.level === "central" ? (
-      <span className="tag central">Central</span>
+      <span className="tag central">{t(lang, "केंद्र", "Central")}</span>
     ) : (
       <span className="tag state">{scheme.state}</span>
     );
   const hasScore = typeof scheme.score === "number";
-  const score = hasScore ? <span className="match-chip">{scheme.score}% Match</span> : null;
+  const score = hasScore ? <span className="match-chip">{scheme.score}%</span> : null;
   const benefit = extractBenefitBadge(scheme.description);
 
   const docItems = scheme.documents || [];
   const checkedCount = docItems.filter((_, i) => (isDocChecked ? isDocChecked(scheme.id, i) : false)).length;
+  const docPct = docItems.length ? Math.round((checkedCount / docItems.length) * 100) : 0;
+  const allDocsReady = docItems.length > 0 && checkedCount === docItems.length;
 
   const docs = docItems.length ? (
     <details className="scheme-dets">
-      <summary>
-        📄 {t(lang, "आवश्यक दस्तावेज़", "Required Documents")} ({checkedCount}/{docItems.length})
+      <summary className="doc-summary-row">
+        <span>
+          📄 {t(lang, "आवश्यक दस्तावेज़", "Required Documents")} ({checkedCount}/{docItems.length})
+        </span>
+        {allDocsReady && <span className="doc-ready-badge">✓ {t(lang, "आवेदन हेतु तैयार", "Ready to Apply")}</span>}
       </summary>
+      <div className="doc-progress-track" aria-hidden="true">
+        <div className={`doc-progress-fill${allDocsReady ? " complete" : ""}`} style={{ width: `${docPct}%` }} />
+      </div>
       <ul className="doc-check-list">
         {docItems.map((d, i) => {
           const checked = isDocChecked ? isDocChecked(scheme.id, i) : false;
@@ -71,7 +81,7 @@ export default function SchemeCard({
         data-scheme={scheme.id}
         onClick={() => onToggleTrack(scheme.id)}
       >
-        {tracked ? "✓ Tracked" : "+ Track"}
+        {tracked ? `✓ ${t(lang, "ट्रैक्ड", "Tracked")}` : `+ ${t(lang, "ट्रैक", "Track")}`}
       </button>
     );
   }
@@ -108,22 +118,44 @@ export default function SchemeCard({
       )}
       <p className="scheme-desc">{scheme.description}</p>
       <p className="scheme-meta">
-        <b>Ministry/Dept:</b> {scheme.ministry}
+        <b>{t(lang, "मंत्रालय/विभाग", "Ministry/Dept")}:</b> {scheme.ministry}
       </p>
       {docs}
       {steps}
       <div className="card-actions">
         <a className="scheme-link" href={scheme.official_link} target="_blank" rel="noopener noreferrer">
-          Official Portal ↗
+          {t(lang, "आधिकारिक पोर्टल", "Official Portal")} ↗
         </a>
         <div className="card-btn-group">
+          {onCopyScheme && (
+            <button
+              type="button"
+              className="mini-action-btn"
+              title="Copy scheme details"
+              aria-label={`Copy ${scheme.name}`}
+              onClick={() => onCopyScheme(scheme)}
+            >
+              📋 {t(lang, "कॉपी", "Copy")}
+            </button>
+          )}
+          {onWhatsAppScheme && (
+            <button
+              type="button"
+              className="mini-action-btn wa-mini"
+              title="Share on WhatsApp"
+              aria-label={`Share ${scheme.name} on WhatsApp`}
+              onClick={() => onWhatsAppScheme(scheme)}
+            >
+              WA
+            </button>
+          )}
           {onToggleCompare && (
             <button
               type="button"
               className={`cmp-btn${isCompared ? " active" : ""}`}
               onClick={() => onToggleCompare(scheme)}
             >
-              {isCompared ? "✓ Comparing" : "⇄ Compare"}
+              {isCompared ? `✓ ${t(lang, "तुलना में", "Comparing")}` : `⇄ ${t(lang, "तुलना", "Compare")}`}
             </button>
           )}
           {trackBtn}

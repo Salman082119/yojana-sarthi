@@ -194,6 +194,97 @@ header {
   color: var(--cream);
 }
 
+.user-menu-wrap {
+  position: relative;
+}
+
+.auth-box .user-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.4px solid rgba(239, 231, 212, 0.45);
+  color: var(--cream);
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--saffron);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user-name-text {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  background: var(--navy);
+  border: 1.5px solid var(--saffron);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  z-index: 60;
+}
+
+.user-dropdown-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  margin-bottom: 4px;
+  display: grid;
+  gap: 2px;
+  color: var(--cream);
+}
+
+.user-dropdown-head small {
+  color: #c9bfa0;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auth-box .user-dropdown button {
+  border: none;
+  border-radius: 7px;
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--cream);
+  background: transparent;
+  width: 100%;
+}
+
+.auth-box .user-dropdown button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.auth-box .user-dropdown button.logout-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 4px;
+  padding-top: 10px;
+  color: #f5b3aa;
+}
+
 .header-actions {
   display: flex;
   gap: 10px;
