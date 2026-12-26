@@ -5,6 +5,8 @@ export default function Header({
   isAdmin,
   lang = "both",
   onLangChange,
+  theme = "dark",
+  onToggleTheme,
   onAuth,
   onBrowse,
   onApplications,
@@ -30,6 +32,17 @@ export default function Header({
           </div>
         </div>
         <div className="header-actions">
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="theme-btn"
+              onClick={onToggleTheme}
+              aria-label="Toggle theme"
+              title="Switch Light / Dark theme"
+            >
+              {theme === "light" ? "🌙 Dark" : "☀️ Light"}
+            </button>
+          )}
           {onLangChange && (
             <div className="lang-switch" role="group" aria-label="Language">
               {LANG_OPTIONS.map((opt) => (

@@ -12,6 +12,81 @@
   --cream: #efe7d4;
 }
 
+[data-theme="light"] body {
+  background: linear-gradient(180deg, #f3ede0 0%, #e8dfc9 100%);
+  color: #20241f;
+}
+
+[data-theme="light"] .results-head h2,
+[data-theme="light"] .near-head h3 {
+  color: #1a2b4c;
+}
+
+[data-theme="light"] .results-sub,
+[data-theme="light"] .near-sub,
+[data-theme="light"] .kpi-lbl {
+  color: #5b5342;
+}
+
+[data-theme="light"] .kpi-card,
+[data-theme="light"] .filter-bar,
+[data-theme="light"] .empty-state,
+[data-theme="light"] .near-toggle-btn {
+  background: #fffdf7;
+  border-color: #d6cbb1;
+  color: #1a2b4c;
+}
+
+[data-theme="light"] .filter-search {
+  background: #fff;
+  border-color: #c9bfa0;
+  color: #20241f;
+}
+
+[data-theme="light"] .filter-chip {
+  background: #f0e8d6;
+  border-color: #cbbfa0;
+  color: #1a2b4c;
+}
+
+[data-theme="light"] .filter-chip.active {
+  background: var(--saffron);
+  border-color: var(--saffron);
+  color: #fff;
+}
+
+[data-theme="light"] .footer {
+  color: #5b5342;
+}
+
+[data-theme="light"] .footer a {
+  color: #1a2b4c;
+}
+
+[data-theme="light"] .result-actions button {
+  background: #fffdf7;
+}
+
+[data-theme="light"] .result-actions .wa-btn {
+  color: #1a7a3e;
+  border-color: #1a7a3e;
+}
+
+.theme-btn {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(239, 231, 212, 0.28);
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 * {
   box-sizing: border-box;
 }

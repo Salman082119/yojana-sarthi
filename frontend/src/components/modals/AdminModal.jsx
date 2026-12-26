@@ -18,6 +18,32 @@ function BarsFor({ rows, labelKey }) {
   });
 }
 
+const EMPTY_SCHEME_FORM = {
+  id: "",
+  name: "",
+  name_hi: "",
+  level: "central",
+  state: "",
+  category: "Agriculture",
+  ministry: "",
+  description: "",
+  official_link: "https://www.myscheme.gov.in",
+};
+
+function exportCsv(filename, headers, rows) {
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 export default function AdminModal({ isOpen, onClose, token }) {
   const [tab, setTab] = useState("stats");
   const [data, setData] = useState(null);
@@ -27,17 +53,8 @@ export default function AdminModal({ isOpen, onClose, token }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
-  const [newScheme, setNewScheme] = useState({
-    id: "",
-    name: "",
-    name_hi: "",
-    level: "central",
-    state: "",
-    category: "Agriculture",
-    ministry: "",
-    description: "",
-    official_link: "https://www.myscheme.gov.in",
-  });
+  const [editingId, setEditingId] = useState(null);
+  const [newScheme, setNewScheme] = useState(EMPTY_SCHEME_FORM);
 
   const authHeaders = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
@@ -141,33 +158,53 @@ export default function AdminModal({ isOpen, onClose, token }) {
     }
   }
 
-  async function addScheme(e) {
+  function startEditScheme(s) {
+    setEditingId(s.id);
+    setNewScheme({
+      id: s.id,
+      name: s.name || "",
+      name_hi: s.name_hi || "",
+      level: s.level || "central",
+      state: s.state || "",
+      category: s.category || "Agriculture",
+      ministry: s.ministry || "",
+      description: s.description || "",
+      official_link: s.official_link || "https://www.myscheme.gov.in",
+    });
+    setMsg("");
+  }
+
+  function cancelEditScheme() {
+    setEditingId(null);
+    setNewScheme(EMPTY_SCHEME_FORM);
+  }
+
+  async function saveScheme(e) {
     e.preventDefault();
     if (!newScheme.id.trim() || !newScheme.name.trim()) {
       setMsg("Scheme ID and Name are required.");
       return;
     }
     try {
-      const res = await fetch("/api/admin/schemes", {
-        method: "POST",
+      const isEdit = Boolean(editingId);
+      const url = isEdit
+        ? `/api/admin/schemes/${encodeURIComponent(editingId)}`
+        : "/api/admin/schemes";
+      const res = await fetch(url, {
+        method: isEdit ? "PUT" : "POST",
         headers: authHeaders,
         body: JSON.stringify(newScheme),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error || "Could not add scheme.");
-      setSchemes((prev) => [...prev, d.scheme].sort((a, b) => a.name.localeCompare(b.name)));
-      setNewScheme({
-        id: "",
-        name: "",
-        name_hi: "",
-        level: "central",
-        state: "",
-        category: "Agriculture",
-        ministry: "",
-        description: "",
-        official_link: "https://www.myscheme.gov.in",
-      });
-      setMsg("Scheme added!");
+      if (!res.ok) throw new Error(d.error || "Could not save scheme.");
+      setSchemes((prev) =>
+        (isEdit ? prev.map((s) => (s.id === editingId ? d.scheme : s)) : [...prev, d.scheme]).sort((a, b) =>
+          a.name.localeCompare(b.name)
+        )
+      );
+      setEditingId(null);
+      setNewScheme(EMPTY_SCHEME_FORM);
+      setMsg(isEdit ? "Scheme updated!" : "Scheme added!");
       setTimeout(() => setMsg(""), 2500);
     } catch (err) {
       setMsg(err.message);
@@ -275,6 +312,23 @@ export default function AdminModal({ isOpen, onClose, token }) {
 
             {tab === "users" && (
               <div className="admin-table-wrap">
+                {users.length > 0 && (
+                  <div style={{ marginBottom: "10px", textAlign: "right" }}>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={() =>
+                        exportCsv(
+                          "yojana-users.csv",
+                          ["ID", "Name", "Email", "Role", "Verified", "Joined"],
+                          users.map((u) => [u.id, u.name, u.email, u.role, u.email_verified, u.created_at])
+                        )
+                      }
+                    >
+                      ⬇ Export CSV
+                    </button>
+                  </div>
+                )}
                 <table className="admin-table">
                   <thead>
                     <tr>
@@ -319,6 +373,23 @@ export default function AdminModal({ isOpen, onClose, token }) {
 
             {tab === "apps" && (
               <div className="admin-table-wrap">
+                {apps.length > 0 && (
+                  <div style={{ marginBottom: "10px", textAlign: "right" }}>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={() =>
+                        exportCsv(
+                          "yojana-applications.csv",
+                          ["ID", "User", "Email", "Scheme", "Status", "Notes", "Updated"],
+                          apps.map((a) => [a.id, a.user_name, a.user_email, a.scheme_name, a.status, a.notes || "", a.updated_at])
+                        )
+                      }
+                    >
+                      ⬇ Export CSV
+                    </button>
+                  </div>
+                )}
                 <table className="admin-table">
                   <thead>
                     <tr>
@@ -369,10 +440,11 @@ export default function AdminModal({ isOpen, onClose, token }) {
 
             {tab === "schemes" && (
               <>
-                <form className="admin-scheme-form" onSubmit={addScheme}>
+                <form className="admin-scheme-form" onSubmit={saveScheme}>
                   <input
                     className="admin-input"
                     placeholder="ID (e.g. up_new_scheme)"
+                    disabled={Boolean(editingId)}
                     value={newScheme.id}
                     onChange={(e) => setNewScheme((p) => ({ ...p, id: e.target.value }))}
                   />
@@ -430,8 +502,28 @@ export default function AdminModal({ isOpen, onClose, token }) {
                     onChange={(e) => setNewScheme((p) => ({ ...p, description: e.target.value }))}
                   />
                   <button type="submit" className="btn">
-                    + Add Scheme
+                    {editingId ? "Save Changes" : "+ Add Scheme"}
                   </button>
+                  {editingId && (
+                    <button type="button" className="btn ghost" onClick={cancelEditScheme}>
+                      Cancel Edit
+                    </button>
+                  )}
+                  {schemes.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      onClick={() =>
+                        exportCsv(
+                          "yojana-schemes.csv",
+                          ["ID", "Name", "Hindi Name", "Level", "State", "Category", "Ministry", "Official Link"],
+                          schemes.map((s) => [s.id, s.name, s.name_hi || "", s.level, s.state || "", s.category, s.ministry || "", s.official_link || ""])
+                        )
+                      }
+                    >
+                      ⬇ Export CSV
+                    </button>
+                  )}
                 </form>
                 <div className="admin-table-wrap">
                   <table className="admin-table">
@@ -453,7 +545,15 @@ export default function AdminModal({ isOpen, onClose, token }) {
                           <td>{s.level}</td>
                           <td>{s.state || "-"}</td>
                           <td>{s.category}</td>
-                          <td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            <button
+                              type="button"
+                              className="admin-btn"
+                              style={{ marginRight: "6px" }}
+                              onClick={() => startEditScheme(s)}
+                            >
+                              Edit
+                            </button>
                             <button
                               type="button"
                               className="admin-btn danger"

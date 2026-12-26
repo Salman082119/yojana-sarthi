@@ -74,9 +74,29 @@ export default function App() {
       return "both";
     }
   });
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("ys_theme") || "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const [compareList, setCompareList] = useState([]);
   const toastTimerRef = useRef(null);
   const { isDocChecked, toggleDoc } = useDocChecklist();
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("ys_theme", theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
 
   const changeLang = useCallback((nextLang) => {
     setLang(nextLang);
@@ -381,6 +401,8 @@ export default function App() {
         isAdmin={isAdmin}
         lang={lang}
         onLangChange={changeLang}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onAuth={authModal.open}
         onBrowse={browseModal.open}
         onApplications={applicationsModal.open}
